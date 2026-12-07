@@ -62,7 +62,6 @@ fn main() -> Result<(), SimError> {
                 print!("\r{e}");
 
                 let _ = io::stdout().flush();
-
                 std::thread::sleep(Duration::from_secs(2));
             }
         }
