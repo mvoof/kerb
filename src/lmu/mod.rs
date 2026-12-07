@@ -1,4 +1,5 @@
 pub(crate) mod connection;
+pub mod native;
 #[doc(hidden)]
 pub mod snapshot;
 #[doc(hidden)]

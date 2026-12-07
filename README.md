@@ -15,7 +15,7 @@ Add a single dependency, enable feature flags for the simulators you want, and c
 | ----------------- | ------------ | ----------------------------- |
 | iRacing           | `iracing`    | Event-based sync, 0% CPU idle |
 | Assetto Corsa Evo | `ac-evo`     | Windows Shared Memory         |
-| Le Mans Ultimate  | `lmu`        | Requires rF2 plugin DLL       |
+| Le Mans Ultimate  | `lmu`        | Shared memory (`LMU_Data`)     |
 
 ## Quick Start
 
@@ -287,7 +287,7 @@ kerb::save_telemetry_snapshot(&conn, "ac_snapshot.txt")?;
 
 | Method                       | Returns                           | Scope           | Notes                                                                         |
 | ---------------------------- | --------------------------------- | --------------- | ----------------------------------------------------------------------------- |
-| `read_frame(ms)`             | `ReadResult<Box<LmuFrame>>`       | all cars        | Sleep timeout then read; returns Frame or Disconnected                        |
+| `read_frame(ms)`             | `ReadResult<Box<LmuFrame>>`       | all cars        | Sleep for the timeout, then read a snapshot                        |
 | `read_frame_into(out, ms)`   | `ReadResult<()>`                  | all cars        | Allocation-free variant using a reused buffer                                 |
 | `frame.player_telemetry()`   | `Option<&LmuVehicleTelemetry>`    | **player only** | Cross-references scoring + telemetry by vehicle ID; returns None if not found |
 | `frame.player_scoring_idx()` | `Option<usize>`                   | **player only** | Index into `frame.vehicles_scoring` for the player's entry                    |
@@ -300,43 +300,15 @@ Connection::Lmu(conn) => {
         if let Some(player) = frame.player_telemetry() {
             let rpm = player.engine_rpm;
             let gear = player.gear;
-            println!("{:.0} rpm  gear {}", rpm, gear);
+            let throttle = player.unfiltered_throttle * 100.0;
+            let cars = frame.vehicles_scoring().len();
+            println!("{rpm:.0} rpm  gear {gear}  Gas {throttle:.0}%  Cars {cars}");
         }
-
-        if let Some(idx) = frame.player_scoring_idx() {
-            let place = frame.vehicles_scoring[idx].place;
-            let last_lap = frame.vehicles_scoring[idx].last_lap_time;
-            println!("P{}  last lap {:.3}s", place, last_lap);
-        }
-
-        for v in frame.vehicles_scoring() {
-            println!("  place {}", v.place);
-        }
-
-        let track = &frame.scoring_info.track_name;
-        let temp = frame.scoring_info.track_temp;
-        println!("track: {}  temp: {:.1}°C", track, temp);
     }
 }
 ```
 
-For hot paths (e.g. 60 Hz overlay polling) reuse one buffer instead of allocating ~500 KB per frame:
-
-```rust
-let mut frame = kerb::lmu::types::LmuFrame::new_boxed();
-loop {
-    match conn.read_frame_into(&mut frame, 16) {
-        ReadResult::Frame(()) => {
-            // read frame.player_telemetry(), frame.vehicles_scoring(), …
-        }
-        ReadResult::NotReady => continue,
-        ReadResult::Disconnected => break,
-    }
-}
-```
-
-> [!IMPORTANT]
-> **Plugin required.** Install `rFactor2SharedMemoryMapPlugin64.dll` — see [LMU Plugin Setup](#le-mans-ultimate--plugin-setup).
+See [LMU setup](#le-mans-ultimate-setup) to run the example with automatic reconnection.
 
 ## Save Utilities
 
@@ -379,17 +351,20 @@ irsdkUTF8SessionStr=1
 
 This option was added to the iRacing SDK in June 2026, alongside the 2026 Season 3 Unicode work. On older builds it does not exist, and non-Latin names cannot be retrieved at all.
 
-## Le Mans Ultimate — Plugin Setup
+## Le Mans Ultimate Setup
 
-LMU does not expose telemetry by default. Install the
-[rF2SharedMemoryMapPlugin](https://github.com/TheIronWolfModding/rF2SharedMemoryMapPlugin):
+Kerb reads telemetry from the game's built-in `LMU_Data` shared memory.
+No third-party plugin is required. The LMU v1.2 update introduced the new
+shared-memory interface. Kerb's reader was verified on LMU 1.4.2.0
+(Steam build 25661166). [Official LMU v1.2 patch notes](https://guide.lemansultimate.com/hc/en-gb/articles/14556121957775-V1-2-Update-2)
 
-1. Download `rFactor2SharedMemoryMapPlugin64.dll` from the [releases page](https://github.com/TheIronWolfModding/rF2SharedMemoryMapPlugin/releases)
-2. Copy to `<Steam>\steamapps\common\Le Mans Ultimate\Plugins\`
-3. In-game: Settings → Gameplay → Enable Plugins: **ON**
-4. Restart LMU
+Keep **Enable Plugins** enabled under **Settings > Gameplay**, then start a
+session and drive out. The example prints the player's RPM, throttle, gear,
+and scoring vehicle count and reconnects when a new session starts.
 
-If the plugin is missing, `SimConnection::connect()` skips LMU and tries the next enabled sim.
+```sh
+cargo run -p kerb-examples --example facade_lmu
+```
 
 ## Codegen — iRacing Typed Frame (for crate developers only)
 
@@ -470,7 +445,7 @@ confirm a pit order is to read `PitSvFlags` from telemetry afterwards.
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | iRacing           | [iRacing SDK](https://forums.iracing.com/discussion/62/iracing-sdk/p1) (login required). Community reference: [irsdkdocs](https://sajax.github.io/irsdkdocs/)                                                                                                                      |
 | Assetto Corsa Evo | [Shared Memory API Documentation](https://www.assettocorsa.net/forum/index.php?threads/shared-memory-api-documentation.83659/) — official Kunos thread; [struct reference](https://docs.google.com/document/d/1WzqMLkW2o_C0LGcvdMRelAV31ZIifux0CSHD9k6ddz0/edit?tab=t.0) — Google Doc |
-| Le Mans Ultimate  | Uses [rF2SharedMemoryMapPlugin](https://github.com/TheIronWolfModding/rF2SharedMemoryMapPlugin) — community plugin built on ISI/S397 internals sample                                                                                                                                 |
+| Le Mans Ultimate  | Uses the built-in `LMU_Data` mapping from the Studio 397 SDK |
 
 ## License
 

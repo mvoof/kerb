@@ -20,9 +20,13 @@ impl SharedMemRegion {
     /// `"Local\\acpmf_physics"`). Returns an error string if the mapping
     /// cannot be opened — usually because the sim is not running.
     pub fn open(name: &str) -> Result<Self, String> {
+        Self::open_view(name, FILE_MAP_READ, 0)
+    }
+
+    pub(crate) fn open_view(name: &str, access: u32, bytes: usize) -> Result<Self, String> {
         unsafe {
             let wide: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
-            let h_map = OpenFileMappingW(FILE_MAP_READ, FALSE, wide.as_ptr());
+            let h_map = OpenFileMappingW(access, FALSE, wide.as_ptr());
 
             if h_map.is_null() {
                 let err = GetLastError();
@@ -33,7 +37,7 @@ impl SharedMemRegion {
                 ));
             }
 
-            let view = MapViewOfFile(h_map, FILE_MAP_READ, 0, 0, 0);
+            let view = MapViewOfFile(h_map, access, 0, 0, bytes);
 
             if view.Value.is_null() {
                 let err = GetLastError();

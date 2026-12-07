@@ -3,9 +3,7 @@
 //! These types shadow the internal `#[repr(C, packed)]` structs from `structs.rs`
 //! and are safe to hold, clone, and serialize without packed-field UB concerns.
 
-use crate::lmu::structs::{
-    rF2Extended, rF2ScoringInfo, rF2VehicleScoring, rF2VehicleTelemetry, rF2Wheel,
-};
+use crate::lmu::structs::{rF2ScoringInfo, rF2VehicleScoring, rF2VehicleTelemetry, rF2Wheel};
 use crate::sim_string::SimString;
 
 pub use crate::lmu::structs::RF2_MAX_VEHICLES;
@@ -649,29 +647,17 @@ impl From<rF2ScoringInfo> for LmuScoringInfo {
 
 // ── LmuExtended ───────────────────────────────────────────────────────────────
 
-/// Public mirror of `rF2Extended` — plugin/session metadata.
+/// Session metadata. Legacy plugin counters and version are zero for native LMU.
 #[derive(Debug, Clone, Default, serde::Serialize)]
 pub struct LmuExtended {
     pub version_update_begin: u32,
     pub version_update_end: u32,
-    /// Plugin version string (e.g. "3.7.15.1"), ASCII, null-padded.
+    /// Legacy plugin version string, ASCII and null-padded.
     pub version: [u8; 12],
     /// 1 when the player is in realtime driving (on track).
     pub in_realtime_fc: u8,
     /// 1 when a practice/qualifying/race session has started.
     pub session_started: u8,
-}
-
-impl From<rF2Extended> for LmuExtended {
-    fn from(raw: rF2Extended) -> Self {
-        Self {
-            version_update_begin: raw.version_update_begin,
-            version_update_end: raw.version_update_end,
-            version: raw.version,
-            in_realtime_fc: raw.in_realtime_fc,
-            session_started: raw.session_started,
-        }
-    }
 }
 
 // ── LmuFrame ──────────────────────────────────────────────────────────────────
@@ -722,7 +708,7 @@ impl LmuFrame {
     ///
     /// `LmuFrame` is ~500 KB — `Box::new(LmuFrame::default())` would construct
     /// it on the stack first and risk a stack overflow. Use this with
-    /// [`frame_into`](crate::lmu::connection::LmuConnection::frame_into) to
+    /// [`read_frame_into`](crate::lmu::LmuConnection::read_frame_into) to
     /// reuse one buffer across reads.
     pub fn new_boxed() -> Box<Self> {
         // SAFETY: LmuFrame only contains numeric types, SimString<N> ([u8;N]),
@@ -737,7 +723,8 @@ impl LmuFrame {
         }
     }
 
-    /// Slice of valid vehicle telemetry entries (length = `num_vehicles`).
+    /// Vehicle telemetry in scoring order (length = `num_vehicles`).
+    /// An entry with ID `-1` has no telemetry sample.
     pub fn vehicles_telemetry(&self) -> &[LmuVehicleTelemetry] {
         &self.vehicles_telemetry[..self.num_vehicles]
     }
@@ -757,7 +744,8 @@ impl LmuFrame {
             .iter()
             .position(|v| v.is_player != 0)
             .or_else(|| scoring.iter().position(|v| v.control == 0))?;
-        Some(&self.vehicles_telemetry[idx])
+        let telemetry = &self.vehicles_telemetry[idx];
+        (telemetry.id != -1).then_some(telemetry)
     }
 
     /// Returns the index of the player's vehicle scoring entry in `vehicles_scoring`, if available.
