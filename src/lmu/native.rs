@@ -1,7 +1,4 @@
 //! Opt-in reader for Le Mans Ultimate's built-in shared memory.
-mod frame;
-mod layout;
-pub(super) use frame::fill_frame;
 
 use std::{
     cell::Cell,
@@ -26,8 +23,8 @@ use windows_sys::Win32::{
     },
 };
 
+use super::layout::{self, Generic, ScoringInfo, Telemetry, Vehicle};
 use crate::{ReadResult, SimError, shm::SharedMemRegion};
-use layout::{Generic, ScoringInfo, Telemetry, Vehicle};
 
 /// Name of the native Windows mapping.
 pub const MAPPING_NAME: &str = "LMU_Data";
@@ -68,7 +65,7 @@ pub struct LmuNativeFrame {
     pub location: LmuLocation,
     pub session: Option<LmuNativeSession>,
     pub player: Option<LmuNativePlayer>,
-    telemetry_ready: bool,
+    pub(super) telemetry_ready: bool,
 }
 
 /// Connection to the native mapping and update events in LMU 1.4.2.0 (x64).

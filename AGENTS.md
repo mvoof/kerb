@@ -71,7 +71,9 @@ src/
 └── lmu/            # feature = "lmu"
     ├── mod.rs
     ├── connection.rs   # LmuConnection, LmuFrame
-    ├── native/         # LMU_Data layout, reader and LmuFrame conversion
+    ├── native.rs       # LMU_Data reader and synchronization
+    ├── layout.rs       # LMU_Data ABI
+    ├── frame.rs        # Native data to LmuFrame conversion
     └── snapshot.rs
 ```
 

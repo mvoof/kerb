@@ -6,8 +6,8 @@ use crate::lmu::{
 };
 
 use super::{
-    LmuLocation, LmuNativeFrame,
     layout::{self, Scoring, Telemetry, Vehicle},
+    native::{LmuLocation, LmuNativeFrame},
 };
 
 // These ranges were compared field by field against sizeof/offsetof from the

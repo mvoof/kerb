@@ -21,7 +21,7 @@ impl LmuConnection {
     pub fn read_frame(&self, timeout_ms: u32) -> ReadResult<Box<LmuFrame>> {
         self.read_snapshot(timeout_ms, |native, ptr| {
             let mut frame = LmuFrame::new_boxed();
-            unsafe { super::native::fill_frame(native, ptr, &mut frame) };
+            unsafe { super::frame::fill_frame(native, ptr, &mut frame) };
             frame
         })
     }
@@ -31,7 +31,7 @@ impl LmuConnection {
     /// [`ReadResult::Disconnected`] and clears the valid vehicle count.
     pub fn read_frame_into(&self, out: &mut LmuFrame, timeout_ms: u32) -> ReadResult<()> {
         let result = self.read_snapshot(timeout_ms, |native, ptr| {
-            unsafe { super::native::fill_frame(native, ptr, out) };
+            unsafe { super::frame::fill_frame(native, ptr, out) };
         });
         if matches!(result, ReadResult::Disconnected) {
             out.num_vehicles = 0;
