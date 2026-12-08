@@ -19,26 +19,32 @@ impl LmuConnection {
     ///
     /// Reuse a frame with [`read_frame_into`](Self::read_frame_into) on hot paths.
     pub fn read_frame(&self, timeout_ms: u32) -> ReadResult<Box<LmuFrame>> {
-        self.read_snapshot(timeout_ms, |native, ptr| {
+        self.read_snapshot(timeout_ms, |native, bytes| {
             let mut frame = LmuFrame::new_boxed();
-            unsafe { super::frame::fill_frame(native, ptr, &mut frame) };
+            super::frame::fill_frame(native, bytes, &mut frame);
             frame
         })
     }
 
-    /// Read into a reusable buffer. A temporarily busy mapping returns
+    /// Read into a reusable buffer. Native buffers grow on demand.
+    /// A temporarily busy mapping returns
     /// [`ReadResult::NotReady`]. A closed game or session returns
     /// [`ReadResult::Disconnected`] and clears the valid vehicle count.
     pub fn read_frame_into(&self, out: &mut LmuFrame, timeout_ms: u32) -> ReadResult<()> {
-        let result = self.read_snapshot(timeout_ms, |native, ptr| {
-            unsafe { super::frame::fill_frame(native, ptr, out) };
+        let result = self.read_snapshot(timeout_ms, |native, bytes| {
+            super::frame::fill_frame(native, bytes, out);
         });
-        if matches!(result, ReadResult::Disconnected) {
-            out.num_vehicles = 0;
-            out.scoring_info = Default::default();
-            out.extended = Default::default();
-        }
-        result
+        clear_disconnected_frame(out, result)
+    }
+
+    /// Read native metadata while connected, including in the main menu.
+    /// Vehicle and scoring data are cleared outside a session.
+    pub fn read_native_frame_into(&self, out: &mut LmuFrame, timeout_ms: u32) -> ReadResult<()> {
+        wait_before_read(timeout_ms);
+        let result = self.native.read_locked(|native, bytes| {
+            super::frame::fill_frame(native, bytes, out);
+        });
+        clear_disconnected_frame(out, result)
     }
 
     /// All player telemetry variables as a flat map.
@@ -57,19 +63,33 @@ impl LmuConnection {
     fn read_snapshot<T>(
         &self,
         timeout_ms: u32,
-        read: impl FnOnce(super::native::LmuNativeFrame, *const u8) -> T,
+        read: impl FnOnce(super::native::LmuNativeFrame, &[u8]) -> T,
     ) -> ReadResult<T> {
-        if timeout_ms != 0 {
-            sleep(Duration::from_millis(u64::from(timeout_ms)));
-        }
+        wait_before_read(timeout_ms);
 
         match self
             .native
-            .read_locked(|frame, ptr| frame.session.map(|_| read(frame, ptr)))
+            .read_locked(|frame, bytes| frame.session.map(|_| read(frame, bytes)))
         {
             ReadResult::Frame(Some(value)) => ReadResult::Frame(value),
             ReadResult::NotReady => ReadResult::NotReady,
             ReadResult::Frame(None) | ReadResult::Disconnected => ReadResult::Disconnected,
         }
     }
+}
+
+fn wait_before_read(timeout_ms: u32) {
+    if timeout_ms != 0 {
+        sleep(Duration::from_millis(u64::from(timeout_ms)));
+    }
+}
+
+fn clear_disconnected_frame(out: &mut LmuFrame, result: ReadResult<()>) -> ReadResult<()> {
+    if matches!(result, ReadResult::Disconnected) {
+        out.num_vehicles = 0;
+        out.scoring_info = Default::default();
+        out.extended = Default::default();
+        out.native = None;
+    }
+    result
 }

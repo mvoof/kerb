@@ -135,7 +135,7 @@ impl LmuNativeConnection {
 
     pub(super) fn read_locked<T>(
         &self,
-        read: impl FnOnce(LmuNativeFrame, *const u8) -> T,
+        read: impl FnOnce(LmuNativeFrame, &[u8]) -> T,
     ) -> ReadResult<T> {
         if !self.game_running() {
             return ReadResult::Disconnected;
@@ -149,7 +149,10 @@ impl LmuNativeConnection {
         };
         let ptr = self.mapping.as_ptr();
         let frame = unsafe { read_update(ptr, &self.session_state) };
-        let value = read(frame, ptr);
+        // SAFETY: The mapping covers MAPPING_SIZE bytes and the SDK lock
+        // excludes writes for the duration of the callback.
+        let bytes = unsafe { std::slice::from_raw_parts(ptr, layout::MAPPING_SIZE) };
+        let value = read(frame, bytes);
         drop(guard);
 
         if self.game_running() {

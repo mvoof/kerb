@@ -35,12 +35,18 @@ pub struct LmuWheelData {
     pub surface_type: u8,
     pub flat: u8,
     pub detached: u8,
+    /// Static undeflected tyre radius in centimetres (SDK `mStaticUndeflectedRadius`).
+    /// The field name is kept for compatibility.
     pub static_unbalance: u8,
     pub vertical_tire_deflection: f64,
     pub wheel_ylocation: f64,
     pub toe: f64,
     pub tire_carcass_temperature: f64,
     pub tire_inner_layer_temperature: [f64; 3],
+    /// Optimal tyre temperature reported by the SDK.
+    pub optimal_temperature: f32,
+    pub compound_index: u8,
+    pub compound_type: u8,
 }
 
 impl Default for LmuWheelData {
@@ -74,6 +80,9 @@ impl Default for LmuWheelData {
             toe: 0.0,
             tire_carcass_temperature: 0.0,
             tire_inner_layer_temperature: [0.0; 3],
+            optimal_temperature: 0.0,
+            compound_index: 0,
+            compound_type: 0,
         }
     }
 }
@@ -110,6 +119,7 @@ impl From<rF2Wheel> for LmuWheelData {
             toe: raw.toe,
             tire_carcass_temperature: raw.tire_carcass_temperature,
             tire_inner_layer_temperature: raw.tire_inner_layer_temperature,
+            ..Self::default()
         }
     }
 }
@@ -185,6 +195,51 @@ pub struct LmuVehicleTelemetry {
     pub physics_to_graphics_offset: [f32; 3],
     pub physical_steering_wheel_range: f32,
     pub wheels: [LmuWheelData; 4],
+    /// Delta to the best lap.
+    pub delta_best: f64,
+    pub battery_charge_fraction: f64,
+    pub electric_boost_motor_torque: f64,
+    pub electric_boost_motor_rpm: f64,
+    pub electric_boost_motor_temperature: f64,
+    pub electric_boost_water_temperature: f64,
+    pub electric_boost_motor_state: u8,
+    pub lap_invalidated: bool,
+    pub abs_active: bool,
+    pub tc_active: bool,
+    pub speed_limiter_active: bool,
+    pub wiper_state: u8,
+    pub tc: u8,
+    pub tc_max: u8,
+    pub tc_slip: u8,
+    pub tc_slip_max: u8,
+    pub tc_cut: u8,
+    pub tc_cut_max: u8,
+    pub abs: u8,
+    pub abs_max: u8,
+    pub motor_map: u8,
+    pub motor_map_max: u8,
+    pub migration: u8,
+    pub migration_max: u8,
+    pub front_anti_sway: u8,
+    pub front_anti_sway_max: u8,
+    pub rear_anti_sway: u8,
+    pub rear_anti_sway_max: u8,
+    pub lift_and_coast_progress: u8,
+    /// Normalized track-limit steps.
+    pub track_limits_steps: u8,
+    /// Regeneration power in kW.
+    pub regen_kw: f32,
+    pub state_of_charge: f32,
+    pub virtual_energy: f32,
+    pub time_gap_car_ahead: f32,
+    pub time_gap_car_behind: f32,
+    pub time_gap_place_ahead: f32,
+    pub time_gap_place_behind: f32,
+    pub vehicle_model: SimString<30>,
+    /// SDK IP_VehicleClass code.
+    pub vehicle_class: u8,
+    /// SDK IP_VehicleChampionship code.
+    pub vehicle_championship: u8,
 }
 
 impl Default for LmuVehicleTelemetry {
@@ -261,6 +316,46 @@ impl Default for LmuVehicleTelemetry {
                 LmuWheelData::default(),
                 LmuWheelData::default(),
             ],
+            delta_best: 0.0,
+            battery_charge_fraction: 0.0,
+            electric_boost_motor_torque: 0.0,
+            electric_boost_motor_rpm: 0.0,
+            electric_boost_motor_temperature: 0.0,
+            electric_boost_water_temperature: 0.0,
+            electric_boost_motor_state: 0,
+            lap_invalidated: false,
+            abs_active: false,
+            tc_active: false,
+            speed_limiter_active: false,
+            wiper_state: 0,
+            tc: 0,
+            tc_max: 0,
+            tc_slip: 0,
+            tc_slip_max: 0,
+            tc_cut: 0,
+            tc_cut_max: 0,
+            abs: 0,
+            abs_max: 0,
+            motor_map: 0,
+            motor_map_max: 0,
+            migration: 0,
+            migration_max: 0,
+            front_anti_sway: 0,
+            front_anti_sway_max: 0,
+            rear_anti_sway: 0,
+            rear_anti_sway_max: 0,
+            lift_and_coast_progress: 0,
+            track_limits_steps: 0,
+            regen_kw: 0.0,
+            state_of_charge: 0.0,
+            virtual_energy: 0.0,
+            time_gap_car_ahead: 0.0,
+            time_gap_car_behind: 0.0,
+            time_gap_place_ahead: 0.0,
+            time_gap_place_behind: 0.0,
+            vehicle_model: Default::default(),
+            vehicle_class: 0,
+            vehicle_championship: 0,
         }
     }
 }
@@ -344,6 +439,7 @@ impl From<rF2VehicleTelemetry> for LmuVehicleTelemetry {
                 LmuWheelData::from(wheels_raw[2]),
                 LmuWheelData::from(wheels_raw[3]),
             ],
+            ..Self::default()
         }
     }
 }
@@ -401,9 +497,17 @@ pub struct LmuVehicleScoring {
     pub count_laps_invalid_flags: u8,
     pub in_garage_stall: u8,
     pub upgrade_pack: SimString<16>,
+    /// Full coded upgrade pack from the SDK, including embedded zero bytes.
+    pub upgrade_pack_bytes: [u8; 16],
     pub pit_lap_dist: f32,
     pub best_lap_sector1: f32,
     pub best_lap_sector2: f32,
+    pub steam_id: u64,
+    pub vehicle_filename: SimString<32>,
+    pub attack_mode: i16,
+    /// Percentage encoded on the SDK scale, where 255 means 100%.
+    pub fuel_fraction: u8,
+    pub drs_state: bool,
 }
 
 impl Default for LmuVehicleScoring {
@@ -457,9 +561,15 @@ impl Default for LmuVehicleScoring {
             count_laps_invalid_flags: 0,
             in_garage_stall: 0,
             upgrade_pack: SimString::default(),
+            upgrade_pack_bytes: [0; 16],
             pit_lap_dist: 0.0,
             best_lap_sector1: 0.0,
             best_lap_sector2: 0.0,
+            steam_id: 0,
+            vehicle_filename: Default::default(),
+            attack_mode: 0,
+            fuel_fraction: 0,
+            drs_state: false,
         }
     }
 }
@@ -520,9 +630,11 @@ impl From<rF2VehicleScoring> for LmuVehicleScoring {
             count_laps_invalid_flags: raw.count_laps_invalid_flags,
             in_garage_stall: raw.in_garage_stall,
             upgrade_pack: SimString::from_bytes(&upgrade_pack),
+            upgrade_pack_bytes: upgrade_pack,
             pit_lap_dist: raw.pit_lap_dist,
             best_lap_sector1: raw.best_lap_sector1,
             best_lap_sector2: raw.best_lap_sector2,
+            ..Self::default()
         }
     }
 }
@@ -563,6 +675,13 @@ pub struct LmuScoringInfo {
     pub server_name: SimString<32>,
     pub start_et: f32,
     pub avg_path_wetness: f64,
+    pub session_time_remaining: f32,
+    pub time_of_day: f32,
+    pub is_fixed_setup: bool,
+    pub track_grip_level: u8,
+    pub cloud_coverage: u8,
+    pub track_limits_steps_per_penalty: u8,
+    pub track_limits_steps_per_point: u8,
 }
 
 impl Default for LmuScoringInfo {
@@ -599,6 +718,13 @@ impl Default for LmuScoringInfo {
             server_name: SimString::default(),
             start_et: 0.0,
             avg_path_wetness: 0.0,
+            session_time_remaining: 0.0,
+            time_of_day: 0.0,
+            is_fixed_setup: false,
+            track_grip_level: 0,
+            cloud_coverage: 0,
+            track_limits_steps_per_penalty: 0,
+            track_limits_steps_per_point: 0,
         }
     }
 }
@@ -641,6 +767,7 @@ impl From<rF2ScoringInfo> for LmuScoringInfo {
             server_name: SimString::from_bytes(&server_name),
             start_et: raw.start_et,
             avg_path_wetness: raw.avg_path_wetness,
+            ..Self::default()
         }
     }
 }
@@ -660,6 +787,49 @@ pub struct LmuExtended {
     pub session_started: u8,
 }
 
+/// Application state embedded in the native shared-memory mapping.
+#[derive(Debug, Clone, Default, serde::Serialize)]
+pub struct LmuApplicationState {
+    /// Opaque Windows handle value published by the game.
+    pub window_handle: u64,
+    pub width: u32,
+    pub height: u32,
+    pub refresh_rate: u32,
+    pub windowed: u32,
+    /// Raw SDK location. LMU 1.4.2 can report zero while driving.
+    pub options_location: u8,
+    pub options_page: SimString<31>,
+}
+
+/// Paths published by the native shared-memory interface.
+#[derive(Debug, Clone, Default, serde::Serialize)]
+pub struct LmuPaths {
+    pub user_data: SimString<260>,
+    pub custom_variables: SimString<260>,
+    pub steward_results: SimString<260>,
+    pub player_profile: SimString<260>,
+    pub plugins_folder: SimString<260>,
+}
+
+/// Native metadata and records outside the scoring-ordered vehicle arrays.
+#[derive(Debug, Clone, Default, serde::Serialize)]
+pub struct LmuNativeData {
+    /// SDK event codes in producer order. 16 marks an unused entry.
+    pub events: [u32; 16],
+    pub game_version: i32,
+    pub ffb_torque: f32,
+    pub application: LmuApplicationState,
+    pub paths: LmuPaths,
+    /// Results-stream bytes. The SDK publishes the payload length separately.
+    pub scoring_stream: Vec<u8>,
+    /// Vehicle IDs in native telemetry order. The length is the active vehicle count.
+    pub telemetry_vehicle_ids: Vec<i32>,
+    /// Index into `telemetry_vehicle_ids`, present when the SDK publishes a player vehicle.
+    pub player_vehicle_index: Option<u8>,
+    /// Telemetry entries whose vehicle has no scoring record in this snapshot.
+    pub unscored_telemetry: Vec<LmuVehicleTelemetry>,
+}
+
 // ── LmuFrame ──────────────────────────────────────────────────────────────────
 
 /// Public point-in-time snapshot of all LMU shared-memory data.
@@ -674,12 +844,13 @@ pub struct LmuFrame {
     pub num_vehicles: usize,
     pub scoring_info: LmuScoringInfo,
     pub extended: LmuExtended,
+    pub native: Option<Box<LmuNativeData>>,
 }
 
 impl serde::Serialize for LmuFrame {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         use serde::ser::SerializeStruct;
-        let mut s = serializer.serialize_struct("LmuFrame", 5)?;
+        let mut s = serializer.serialize_struct("LmuFrame", 6)?;
         s.serialize_field(
             "vehicles_telemetry",
             &self.vehicles_telemetry[..self.num_vehicles],
@@ -691,14 +862,15 @@ impl serde::Serialize for LmuFrame {
         s.serialize_field("num_vehicles", &self.num_vehicles)?;
         s.serialize_field("scoring_info", &self.scoring_info)?;
         s.serialize_field("extended", &self.extended)?;
+        s.serialize_field("native", &self.native)?;
         s.end()
     }
 }
 
 impl Default for LmuFrame {
     fn default() -> Self {
-        // SAFETY: LmuFrame only contains numeric types, SimString<N> ([u8;N]),
-        // and arrays thereof — all valid when zeroed.
+        // SAFETY: Numeric fields and inline arrays permit zero. The null
+        // pointer optimization guarantees all-zero Option<Box<_>> is None.
         unsafe { std::mem::zeroed() }
     }
 }
@@ -711,8 +883,8 @@ impl LmuFrame {
     /// [`read_frame_into`](crate::lmu::LmuConnection::read_frame_into) to
     /// reuse one buffer across reads.
     pub fn new_boxed() -> Box<Self> {
-        // SAFETY: LmuFrame only contains numeric types, SimString<N> ([u8;N]),
-        // and arrays thereof — all valid when zeroed.
+        // SAFETY: The zero validity argument from Default also applies to
+        // this allocation, which has LmuFrame's size and alignment.
         unsafe {
             let layout = std::alloc::Layout::new::<Self>();
             let ptr = std::alloc::alloc_zeroed(layout) as *mut Self;
@@ -736,9 +908,14 @@ impl LmuFrame {
 
     /// Returns a reference to the player's telemetry entry, or `None` if not found.
     ///
-    /// Searches by `is_player != 0` first; falls back to `control == 0` (local player
-    /// control type) because LMU does not always set the `is_player` flag.
+    /// Prefers the SDK's player vehicle index and falls back to scoring flags.
     pub fn player_telemetry(&self) -> Option<&LmuVehicleTelemetry> {
+        if let Some(native) = &self.native
+            && let Some(index) = native.player_vehicle_index
+            && let Some(&id) = native.telemetry_vehicle_ids.get(usize::from(index))
+        {
+            return self.telemetry_by_id(id);
+        }
         let scoring = &self.vehicles_scoring[..self.num_vehicles];
         let idx = scoring
             .iter()
@@ -746,6 +923,21 @@ impl LmuFrame {
             .or_else(|| scoring.iter().position(|v| v.control == 0))?;
         let telemetry = &self.vehicles_telemetry[idx];
         (telemetry.id != -1).then_some(telemetry)
+    }
+
+    /// Returns published telemetry by vehicle ID, including unscored vehicles.
+    pub fn telemetry_by_id(&self, id: i32) -> Option<&LmuVehicleTelemetry> {
+        if id == -1 {
+            return None;
+        }
+        let unscored = self
+            .native
+            .as_ref()
+            .map_or(&[][..], |native| native.unscored_telemetry.as_slice());
+        self.vehicles_telemetry()
+            .iter()
+            .chain(unscored)
+            .find(|vehicle| vehicle.id == id)
     }
 
     /// Returns the index of the player's vehicle scoring entry in `vehicles_scoring`, if available.

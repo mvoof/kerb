@@ -13,16 +13,21 @@ pub(super) const EXIT: u32 = 1;
 
 #[repr(C, packed(4))]
 pub(super) struct ApplicationState {
-    prefix: [u8; 24],
+    pub window_handle: u64,
+    pub width: u32,
+    pub height: u32,
+    pub refresh_rate: u32,
+    pub windowed: u32,
     pub location: u8,
-    unused: [u8; 235],
+    pub options_page: [u8; 31],
+    unused: [u8; 204],
 }
 
 #[repr(C, packed(4))]
 pub(super) struct Generic {
     pub events: [u32; 16],
     pub game_version: i32,
-    ffb: f32,
+    pub ffb: f32,
     pub app: ApplicationState,
 }
 
@@ -42,10 +47,12 @@ pub(super) struct ScoringInfo {
 pub(super) struct Scoring {
     pub info: ScoringInfo,
     alignment: [u8; 4],
-    stream_size: [u8; 8],
+    pub stream_size: [u8; 8],
     pub vehicles: [[u8; 584]; MAX_VEHICLES],
-    stream: [u8; 65536],
+    pub stream: [u8; SCORING_STREAM_CAPACITY],
 }
+
+pub(super) const SCORING_STREAM_CAPACITY: usize = 65536;
 
 #[repr(C, packed(4))]
 pub(super) struct Vehicle {
@@ -70,7 +77,7 @@ pub(super) struct Telemetry {
 #[repr(C)]
 pub(super) struct Layout {
     pub generic: Generic,
-    paths: [u8; 1300],
+    pub paths: [[u8; 260]; 5],
     pub scoring: Scoring,
     pub telemetry: Telemetry,
 }
@@ -90,11 +97,16 @@ mod tests {
         assert_eq!(size_of::<Generic>(), 332);
         assert_eq!(offset_of!(Generic, game_version), 64);
         assert_eq!(offset_of!(Generic, app), 72);
+        assert_eq!(offset_of!(Generic, ffb), 68);
         assert_eq!(size_of::<ApplicationState>(), 260);
         assert_eq!(offset_of!(ApplicationState, location), 24);
+        assert_eq!(offset_of!(ApplicationState, options_page), 25);
+        assert_eq!(offset_of!(Layout, paths), 332);
         assert_eq!(SCORING_OFFSET, 1632);
         assert_eq!(size_of::<Scoring>(), 126832);
         assert_eq!(offset_of!(Scoring, vehicles), 560);
+        assert_eq!(offset_of!(Scoring, stream_size), 552);
+        assert_eq!(offset_of!(Scoring, stream), 61296);
         assert_eq!(size_of::<ScoringInfo>(), 548);
         assert_eq!(offset_of!(ScoringInfo, session), 64);
         assert_eq!(offset_of!(ScoringInfo, vehicles), 104);

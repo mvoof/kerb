@@ -288,8 +288,9 @@ kerb::save_telemetry_snapshot(&conn, "ac_snapshot.txt")?;
 | Method                       | Returns                           | Scope           | Notes                                                                         |
 | ---------------------------- | --------------------------------- | --------------- | ----------------------------------------------------------------------------- |
 | `read_frame(ms)`             | `ReadResult<Box<LmuFrame>>`       | all cars        | Sleep for the timeout, then read a snapshot                        |
-| `read_frame_into(out, ms)`   | `ReadResult<()>`                  | all cars        | Allocation-free variant using a reused buffer                                 |
-| `frame.player_telemetry()`   | `Option<&LmuVehicleTelemetry>`    | **player only** | Cross-references scoring + telemetry by vehicle ID; returns None if not found |
+| `read_frame_into(out, ms)`   | `ReadResult<()>`                  | all cars        | Reuses the frame and grows native buffers on demand                            |
+| `read_native_frame_into(out, ms)` | `ReadResult<()>`              | native mapping  | Includes application metadata when the game is in the menu                    |
+| `frame.player_telemetry()`   | `Option<&LmuVehicleTelemetry>`    | **player only** | Prefers the SDK player index and falls back to scoring                        |
 | `frame.player_scoring_idx()` | `Option<usize>`                   | **player only** | Index into `frame.vehicles_scoring` for the player's entry                    |
 | `telemetry_snapshot()`       | `HashMap<String, TelemetryValue>` | **player only** | Field names from `LmuVehicleTelemetry`                                        |
 | `var_list_snapshot()`        | `Vec<VarMeta>`                    | —               | All field names from `LmuVehicleTelemetry`                                    |
@@ -309,6 +310,11 @@ Connection::Lmu(conn) => {
 ```
 
 See [LMU setup](#le-mans-ultimate-setup) to run the example with automatic reconnection.
+
+`LmuFrame` provides session scoring, vehicle scoring, vehicle telemetry, and all
+four wheels per vehicle. `frame.native` includes the SDK event queue, force-feedback
+torque, application state, game paths, results-stream bytes, and native vehicle
+order. Use `frame.telemetry_by_id(id)` for a vehicle with or without a scoring entry.
 
 ## Save Utilities
 
