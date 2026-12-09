@@ -5,5 +5,7 @@ edition = "2024"
 publish = false
 
 [dependencies]
-kerb = { path = "..", features = ["iracing", "ac-evo", "lmu"] }
 serde_yaml = "0.9"
+
+[dev-dependencies]
+kerb = { path = "..", features = ["iracing", "ac-evo", "lmu"] }
