@@ -16,7 +16,7 @@ Generates the `IracingOffsets` table and `IracingFrame` struct in `src/iracing/t
 
 When iRacing is running it first reads the session's variable list out of `irsdk_varHeader[numVars]` in shared memory and merges it into that catalogue.
 
-Edit the catalogue to update the generated types and frame decoder.
+**Do not edit `src/iracing/types.rs` or `src/iracing/frame.rs` by hand** ? changes will be overwritten on the next codegen run. Edit the catalogue instead.
 
 > [!IMPORTANT]
 > iRacing only needs to be running when you want to *extend* the catalogue.
