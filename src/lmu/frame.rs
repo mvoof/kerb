@@ -9,8 +9,8 @@ use crate::lmu::{
 };
 
 use super::{
-    connection::native::{LmuLocation, LmuNativeFrame},
-    structs::layout::{self, ApplicationState, Generic, Layout, Scoring, Telemetry, Vehicle},
+    connection::{LmuLocation, LmuNativeFrame},
+    structs::{self, ApplicationState, Generic, Layout, Scoring, Telemetry, Vehicle},
 };
 
 // These ranges were compared field by field against sizeof/offsetof from the
@@ -26,11 +26,11 @@ const TELEMETRY_COMMON_SIZE: usize = 696;
 const SCORING_INFO_COMMON_SIZE: usize = 340;
 
 pub(super) fn fill_frame(frame: LmuNativeFrame, bytes: &[u8], out: &mut LmuFrame) {
-    let scoring = &bytes[layout::SCORING_OFFSET..];
-    let telemetry = &bytes[layout::TELEMETRY_OFFSET..];
+    let scoring = &bytes[structs::SCORING_OFFSET..];
+    let telemetry = &bytes[structs::TELEMETRY_OFFSET..];
     let count = frame.session.map_or(0, |session| session.vehicles);
     let active = usize::from(telemetry[offset_of!(Telemetry, active)]);
-    let active = if frame.telemetry_ready && active <= layout::MAX_VEHICLES {
+    let active = if frame.telemetry_ready && active <= structs::MAX_VEHICLES {
         active
     } else {
         0
@@ -38,14 +38,14 @@ pub(super) fn fill_frame(frame: LmuNativeFrame, bytes: &[u8], out: &mut LmuFrame
     let telemetry_start = offset_of!(Telemetry, vehicles);
     let (telemetry_entries, _) = telemetry[telemetry_start..][..active * size_of::<Vehicle>()]
         .as_chunks::<{ size_of::<Vehicle>() }>();
-    let mut telemetry_ids = [0; layout::MAX_VEHICLES];
+    let mut telemetry_ids = [0; structs::MAX_VEHICLES];
     for (id, entry) in telemetry_ids.iter_mut().zip(telemetry_entries) {
         *id = i32::from_le_bytes(entry[..4].try_into().unwrap());
     }
 
     let (scoring_entries, _) =
         scoring[offset_of!(Scoring, vehicles)..].as_chunks::<SCORING_VEHICLE_SIZE>();
-    let mut matched = [false; layout::MAX_VEHICLES];
+    let mut matched = [false; structs::MAX_VEHICLES];
     for (idx, entry) in scoring_entries.iter().take(count).enumerate() {
         let vehicle = convert_vehicle_scoring(entry);
         out.vehicles_telemetry[idx] = telemetry_ids[..active]
@@ -130,9 +130,9 @@ fn read_native_metadata(frame: LmuNativeFrame, bytes: &[u8], out: &mut LmuNative
     };
     out.scoring_stream.clear();
     if frame.session.is_some() {
-        let scoring = &bytes[layout::SCORING_OFFSET..];
+        let scoring = &bytes[structs::SCORING_OFFSET..];
         let len = u64::from_le_bytes(read_bytes(scoring, offset_of!(Scoring, stream_size)));
-        let len = len.min(layout::SCORING_STREAM_CAPACITY as u64) as usize;
+        let len = len.min(structs::SCORING_STREAM_CAPACITY as u64) as usize;
         let start = offset_of!(Scoring, stream);
         out.scoring_stream
             .extend_from_slice(&scoring[start..start + len]);
@@ -266,14 +266,14 @@ fn copy_fields<T: WireRecord>(out: &mut T, offset: usize, bytes: &[u8]) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lmu::connection::native::LmuNativeSession;
+    use crate::lmu::connection::LmuNativeSession;
 
     #[test]
     fn joins_scoring_and_telemetry_by_vehicle_id_and_copies_all_wheels() {
-        let mut bytes = vec![0u8; layout::MAPPING_SIZE];
-        let scoring = layout::SCORING_OFFSET + offset_of!(Scoring, vehicles);
-        let telemetry = layout::TELEMETRY_OFFSET + offset_of!(Telemetry, vehicles);
-        bytes[layout::TELEMETRY_OFFSET..layout::TELEMETRY_OFFSET + 3].copy_from_slice(&[3, 1, 1]);
+        let mut bytes = vec![0u8; structs::MAPPING_SIZE];
+        let scoring = structs::SCORING_OFFSET + offset_of!(Scoring, vehicles);
+        let telemetry = structs::TELEMETRY_OFFSET + offset_of!(Telemetry, vehicles);
+        bytes[structs::TELEMETRY_OFFSET..structs::TELEMETRY_OFFSET + 3].copy_from_slice(&[3, 1, 1]);
         for (index, (id, place)) in [(42_i32, 1_u8), (17, 2), (99, 3)].into_iter().enumerate() {
             let at = scoring + index * SCORING_VEHICLE_SIZE;
             bytes[at..at + 4].copy_from_slice(&id.to_le_bytes());
@@ -302,7 +302,7 @@ mod tests {
         bytes[scoring + 536..scoring + 544]
             .copy_from_slice(&0x0102_0304_0506_0708_u64.to_le_bytes());
         bytes[scoring + 578..scoring + 580].copy_from_slice(&[128, 1]);
-        let info = layout::SCORING_OFFSET;
+        let info = structs::SCORING_OFFSET;
         bytes[info + 340..info + 344].copy_from_slice(&120.0_f32.to_le_bytes());
         bytes[info + 348] = 1;
         bytes[info + 552..info + 560].copy_from_slice(&5_u64.to_le_bytes());
