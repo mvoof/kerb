@@ -314,12 +314,7 @@ mod tests {
         let mut frame = LmuNativeFrame {
             game_version: 14200,
             location: LmuLocation::OnTrack,
-            session: Some(LmuNativeSession {
-                id: 1,
-                phase: 5,
-                vehicles: 3,
-            }),
-            player: None,
+            session: Some(LmuNativeSession { vehicles: 3 }),
             telemetry_ready: true,
         };
         let mut out = LmuFrame::new_boxed();

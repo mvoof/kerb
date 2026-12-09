@@ -1,7 +1,7 @@
 pub(crate) mod connection;
 mod frame;
 mod layout;
-pub mod native;
+mod native;
 #[doc(hidden)]
 pub mod snapshot;
 #[doc(hidden)]
