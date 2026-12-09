@@ -22,7 +22,7 @@ use windows_sys::Win32::{
     },
 };
 
-use super::layout::{self, Generic, ScoringInfo};
+use crate::lmu::structs::layout::{self, Generic, ScoringInfo};
 use crate::{ReadResult, SimError, shm::SharedMemRegion};
 
 /// Name of the native Windows mapping.
@@ -30,7 +30,7 @@ const MAPPING_NAME: &str = "LMU_Data";
 
 /// Where the player is in the game UI.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum LmuLocation {
+pub(in crate::lmu) enum LmuLocation {
     Menu,
     Loading,
     Monitor,
@@ -40,20 +40,20 @@ pub enum LmuLocation {
 
 /// Scoring state of the current session.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct LmuNativeSession {
+pub(in crate::lmu) struct LmuNativeSession {
     pub vehicles: usize,
 }
 
 #[derive(Clone, Copy, Debug)]
-pub struct LmuNativeFrame {
+pub(in crate::lmu) struct LmuNativeFrame {
     pub game_version: i32,
     pub location: LmuLocation,
     pub session: Option<LmuNativeSession>,
-    pub(super) telemetry_ready: bool,
+    pub(in crate::lmu) telemetry_ready: bool,
 }
 
 /// Connection to the native mapping and its lock in LMU 1.4.2.0 (x64).
-pub struct LmuNativeConnection {
+pub(in crate::lmu) struct LmuNativeConnection {
     process: OwnedHandle,
     lock_event: OwnedHandle,
     lock: SharedMemRegion,

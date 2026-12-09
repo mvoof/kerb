@@ -2,8 +2,11 @@
 
 use std::{collections::HashMap, thread::sleep, time::Duration};
 
-use super::{LmuFrame, native::LmuNativeConnection};
+pub(super) mod native;
+
+use super::LmuFrame;
 use crate::{ReadResult, SimError, TelemetryValue, VarMeta};
+use native::{LmuNativeConnection, LmuNativeFrame};
 
 /// Live connection to Le Mans Ultimate's native shared memory.
 pub struct LmuConnection {
@@ -63,7 +66,7 @@ impl LmuConnection {
     fn read_snapshot<T>(
         &self,
         timeout_ms: u32,
-        read: impl FnOnce(super::native::LmuNativeFrame, &[u8]) -> T,
+        read: impl FnOnce(LmuNativeFrame, &[u8]) -> T,
     ) -> ReadResult<T> {
         wait_before_read(timeout_ms);
 

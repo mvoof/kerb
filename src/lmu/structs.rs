@@ -2,6 +2,8 @@
 //! plugin layout byte-for-byte. Field order and sizes must match the C definitions
 //! in `rF2SharedMemoryPlugin` exactly — do not reorder or add padding.
 
+pub(super) mod layout;
+
 /// Maximum number of vehicles the shared-memory buffers can hold.
 pub const RF2_MAX_VEHICLES: usize = 128;
 

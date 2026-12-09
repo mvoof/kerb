@@ -2,17 +2,17 @@ use std::mem::{offset_of, size_of};
 
 // LMU 1.4.2.0, Steam build 25661166, MSVC x64. Unused fields are opaque,
 // including the in-process pointers in ScoringInfoV01.
-pub(super) const MAX_VEHICLES: usize = 104;
-pub(super) const UPDATE_TELEMETRY: u32 = 11;
-pub(super) const UPDATE_SCORING: u32 = 10;
-pub(super) const END_SESSION: u32 = 7;
-pub(super) const START_SESSION: u32 = 6;
-pub(super) const UNLOAD: u32 = 5;
-pub(super) const LOAD: u32 = 4;
-pub(super) const EXIT: u32 = 1;
+pub(in crate::lmu) const MAX_VEHICLES: usize = 104;
+pub(in crate::lmu) const UPDATE_TELEMETRY: u32 = 11;
+pub(in crate::lmu) const UPDATE_SCORING: u32 = 10;
+pub(in crate::lmu) const END_SESSION: u32 = 7;
+pub(in crate::lmu) const START_SESSION: u32 = 6;
+pub(in crate::lmu) const UNLOAD: u32 = 5;
+pub(in crate::lmu) const LOAD: u32 = 4;
+pub(in crate::lmu) const EXIT: u32 = 1;
 
 #[repr(C, packed(4))]
-pub(super) struct ApplicationState {
+pub(in crate::lmu) struct ApplicationState {
     pub window_handle: u64,
     pub width: u32,
     pub height: u32,
@@ -24,7 +24,7 @@ pub(super) struct ApplicationState {
 }
 
 #[repr(C, packed(4))]
-pub(super) struct Generic {
+pub(in crate::lmu) struct Generic {
     pub events: [u32; 16],
     pub game_version: i32,
     pub ffb: f32,
@@ -32,7 +32,7 @@ pub(super) struct Generic {
 }
 
 #[repr(C, packed(4))]
-pub(super) struct ScoringInfo {
+pub(in crate::lmu) struct ScoringInfo {
     track: [u8; 64],
     pub session: i32,
     unused: [u8; 36],
@@ -44,7 +44,7 @@ pub(super) struct ScoringInfo {
 }
 
 #[repr(C, align(8))]
-pub(super) struct Scoring {
+pub(in crate::lmu) struct Scoring {
     pub info: ScoringInfo,
     alignment: [u8; 4],
     pub stream_size: [u8; 8],
@@ -52,10 +52,10 @@ pub(super) struct Scoring {
     pub stream: [u8; SCORING_STREAM_CAPACITY],
 }
 
-pub(super) const SCORING_STREAM_CAPACITY: usize = 65536;
+pub(in crate::lmu) const SCORING_STREAM_CAPACITY: usize = 65536;
 
 #[repr(C, packed(4))]
-pub(super) struct Vehicle {
+pub(in crate::lmu) struct Vehicle {
     pub id: i32,
     delta_time: f64,
     pub elapsed: f64,
@@ -67,7 +67,7 @@ pub(super) struct Vehicle {
 }
 
 #[repr(C)]
-pub(super) struct Telemetry {
+pub(in crate::lmu) struct Telemetry {
     pub active: u8,
     pub player_index: u8,
     pub player_present: u8,
@@ -75,16 +75,16 @@ pub(super) struct Telemetry {
 }
 
 #[repr(C)]
-pub(super) struct Layout {
+pub(in crate::lmu) struct Layout {
     pub generic: Generic,
     pub paths: [[u8; 260]; 5],
     pub scoring: Scoring,
     pub telemetry: Telemetry,
 }
 
-pub(super) const MAPPING_SIZE: usize = size_of::<Layout>();
-pub(super) const SCORING_OFFSET: usize = offset_of!(Layout, scoring);
-pub(super) const TELEMETRY_OFFSET: usize = offset_of!(Layout, telemetry);
+pub(in crate::lmu) const MAPPING_SIZE: usize = size_of::<Layout>();
+pub(in crate::lmu) const SCORING_OFFSET: usize = offset_of!(Layout, scoring);
+pub(in crate::lmu) const TELEMETRY_OFFSET: usize = offset_of!(Layout, telemetry);
 
 #[cfg(test)]
 mod tests {

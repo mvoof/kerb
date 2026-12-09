@@ -9,8 +9,8 @@ use crate::lmu::{
 };
 
 use super::{
-    layout::{self, ApplicationState, Generic, Layout, Scoring, Telemetry, Vehicle},
-    native::{LmuLocation, LmuNativeFrame},
+    connection::native::{LmuLocation, LmuNativeFrame},
+    structs::layout::{self, ApplicationState, Generic, Layout, Scoring, Telemetry, Vehicle},
 };
 
 // These ranges were compared field by field against sizeof/offsetof from the
@@ -266,7 +266,7 @@ fn copy_fields<T: WireRecord>(out: &mut T, offset: usize, bytes: &[u8]) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lmu::native::LmuNativeSession;
+    use crate::lmu::connection::native::LmuNativeSession;
 
     #[test]
     fn joins_scoring_and_telemetry_by_vehicle_id_and_copies_all_wheels() {

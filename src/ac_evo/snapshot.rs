@@ -1,4 +1,4 @@
-use crate::ac_evo::connection::AcEvoFrame;
+use crate::ac_evo::types::AcEvoFrame;
 use crate::{TelemetryValue, VarMeta};
 use std::collections::HashMap;
 

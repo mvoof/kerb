@@ -375,14 +375,14 @@ cargo run -p kerb-examples --example facade_lmu
 ## Codegen — iRacing Typed Frame (for crate developers only)
 
 > [!IMPORTANT]
-> **End users of the crate do not need this.** `src/iracing/types.rs` is already committed to the repository. Re-run codegen only if iRacing adds or changes variables after an SDK update, or to pick up variables only a particular car exposes.
+> **End users of the crate do not need this.** The generated iRacing types and frame decoder are already committed. Re-run codegen only if iRacing adds or changes variables after an SDK update, or to pick up variables only a particular car exposes.
 
 `IracingFrame` is a struct with one pub field per iRacing variable. Field names are snake_case of the iRacing variable name (`SteeringWheelAngle` → `steering_wheel_angle`).
 
 ### How to regenerate
 
 1. Start iRacing and enter a session (practice, qualifying, or race) in the car whose variables you want to pick up. This step is optional — without the sim, codegen just regenerates from the catalogue.
-2. Run codegen. It merges the session's variables into `tools/iracing_type_gen/iracing_vars.toml` and writes `types.rs` from the result:
+2. Run codegen. It merges the session's variables into `tools/iracing_type_gen/iracing_vars.toml` and writes `types.rs` and `frame.rs` from the result:
 
 ```bash
 cargo run --manifest-path tools/iracing_type_gen/Cargo.toml -- \
@@ -391,7 +391,7 @@ cargo run --manifest-path tools/iracing_type_gen/Cargo.toml -- \
 ```
 
 3. Run `cargo fmt` — the generator emits unformatted Rust
-4. Commit the updated catalogue and `src/iracing/types.rs`
+4. Commit the updated catalogue and both generated files.
 
 The catalogue is the union over every car ever seen, since iRacing declares only the variables the current car has; see [`tools/iracing_type_gen/README.md`](tools/iracing_type_gen/README.md).
 

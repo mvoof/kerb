@@ -1,7 +1,7 @@
 use crate::ac_evo::structs::{
     AC_STATUS_LIVE, SPageFileGraphicsEvo, SPageFilePhysicsEvo, SPageFileStaticEvo,
 };
-use crate::ac_evo::types::{AcGraphicsData, AcPhysicsData, AcStaticData};
+pub use crate::ac_evo::types::AcEvoFrame;
 use crate::connection::ReadResult;
 use crate::error::SimError;
 use crate::shm::SharedMemRegion;
@@ -9,17 +9,6 @@ use crate::shm::SharedMemRegion;
 const SHM_PHYSICS: &str = "Local\\acevo_pmf_physics";
 const SHM_GRAPHICS: &str = "Local\\acevo_pmf_graphics";
 const SHM_STATIC: &str = "Local\\acevo_pmf_static";
-
-/// Point-in-time snapshot of the three AC Evo shared-memory pages.
-#[derive(Clone, Debug, serde::Serialize)]
-pub struct AcEvoFrame {
-    /// Physics page — per-tick vehicle dynamics data.
-    pub physics: AcPhysicsData,
-    /// Graphics/HUD page — per-frame data: lap times, position, electronics.
-    pub graphics: AcGraphicsData,
-    /// Static page — written once at session load.
-    pub static_data: AcStaticData,
-}
 
 /// Live connection to Assetto Corsa Evo.
 ///
@@ -57,11 +46,7 @@ impl AcEvoConnection {
                 std::ptr::read_unaligned(self.graphics.as_ptr() as *const SPageFileGraphicsEvo);
             let raw_s =
                 std::ptr::read_unaligned(self.static_data.as_ptr() as *const SPageFileStaticEvo);
-            Ok(AcEvoFrame {
-                physics: AcPhysicsData::from(raw_p),
-                graphics: AcGraphicsData::from(raw_g),
-                static_data: AcStaticData::from(raw_s),
-            })
+            Ok(super::frame::build_frame(raw_p, raw_g, raw_s))
         }
     }
 

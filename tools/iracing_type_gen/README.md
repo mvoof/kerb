@@ -12,11 +12,11 @@ Run the generator only when iRacing telemetry variables change:
 
 ## What it does
 
-Generates `src/iracing/types.rs` — the `IracingOffsets` table and the `IracingFrame` struct built from it — out of `iracing_vars.toml`.
+Generates the `IracingOffsets` table and `IracingFrame` struct in `src/iracing/types.rs` and the frame decoder in `src/iracing/frame.rs` from `iracing_vars.toml`.
 
 When iRacing is running it first reads the session's variable list out of `irsdk_varHeader[numVars]` in shared memory and merges it into that catalogue.
 
-**Do not edit `src/iracing/types.rs` by hand** — changes will be overwritten on the next codegen run. Edit the catalogue instead.
+Edit the catalogue to update the generated types and frame decoder.
 
 > [!IMPORTANT]
 > iRacing only needs to be running when you want to *extend* the catalogue.

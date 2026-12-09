@@ -1,6 +1,7 @@
 pub mod broadcast;
 #[doc(hidden)]
 pub mod connection;
+mod frame;
 pub(crate) mod session;
 #[doc(hidden)]
 pub mod structs;
