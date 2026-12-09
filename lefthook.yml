@@ -1,15 +1,15 @@
 pre-commit:
-  parallel: false
-  commands:
-    fmt:
+  piped: true
+  jobs:
+    - name: fmt
       glob: "*.rs"
       run: cargo fmt --all
       stage_fixed: true
-    clippy:
-      glob: "*.rs"
-      run: cargo clippy --workspace --all-targets --all-features -- -D warnings
-
-pre-push:
-  commands:
-    test:
-      run: cargo test --workspace --all-features
+    - name: checks
+      group:
+        parallel: true
+        jobs:
+          - name: clippy
+            run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+          - name: test
+            run: cargo test --workspace --all-features

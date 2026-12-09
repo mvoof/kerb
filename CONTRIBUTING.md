@@ -9,7 +9,7 @@ Before creating an issue please ensure that the problem is not [already reported
 
 1. **Install Git Hooks (Lefthook)**
 
-   This project uses [Lefthook](https://github.com/evilmartians/lefthook) to enforce formatting, linting, and tests automatically on commit and push.
+   This project uses [Lefthook](https://github.com/evilmartians/lefthook) to run formatting, linting, and tests on commit.
 
    Install Lefthook once (globally):
 
@@ -27,11 +27,10 @@ Before creating an issue please ensure that the problem is not [already reported
    lefthook install
    ```
 
-   After this, every `git commit` will automatically run `cargo fmt` and `cargo clippy`, and every `git push` will run `cargo test`. To verify the hooks are working:
+   When Rust files are staged, the pre-commit hook runs `cargo fmt --all` and stages the formatting fixes for those files. It then runs workspace Clippy and tests with all features enabled in parallel. To verify the hook is working:
 
    ```sh
    lefthook run pre-commit
-   lefthook run pre-push
    ```
 
 1. **Fork and Clone the Repository**
