@@ -70,7 +70,6 @@ pub(crate) struct rF2Wheel {
 }
 
 /// Per-vehicle telemetry: engine, driver inputs, aerodynamics, wheels, position and orientation.
-/// Only valid for vehicles present in `rF2Telemetry::vehicles[..header.num_vehicles]`.
 #[repr(C, packed)]
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct rF2VehicleTelemetry {
@@ -212,37 +211,7 @@ pub(crate) struct rF2VehicleTelemetry {
     pub _expansion: [u8; 152],
 }
 
-/// Header preceding the vehicle-telemetry array in shared memory.
-///
-/// Actual layout (rF2MappedBufferVersionBlock + rF2MappedBufferHeaderWithSize + mNumVehicles):
-///   offset  0: version_update_begin (u32)
-///   offset  4: version_update_end   (u32)
-///   offset  8: bytes_updated_hint   (i32)
-///   offset 12: num_vehicles         (i32)
-///   offset 16: vehicles array begins
-#[repr(C, packed)]
-#[derive(Debug, Clone, Copy, Default)]
-pub(crate) struct rF2TelemetryHeader {
-    pub version_update_begin: u32,
-    pub version_update_end: u32,
-    /// Hint: how many bytes of the vehicles array were updated this tick.
-    pub bytes_updated_hint: i32,
-    /// Number of valid vehicle entries in the `rF2Telemetry::vehicles` array.
-    pub num_vehicles: i32,
-}
-
-/// Top-level telemetry region: header + fixed-size array of vehicle telemetry.
-#[repr(C, packed)]
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct rF2Telemetry {
-    /// Version and size metadata; `num_vehicles` gives the count of valid entries.
-    pub header: rF2TelemetryHeader,
-    /// Per-vehicle telemetry data; only `vehicles[0..header.num_vehicles]` are valid.
-    pub vehicles: [rF2VehicleTelemetry; RF2_MAX_VEHICLES],
-}
-
 /// Per-vehicle scoring data: position, lap times, sector splits, pit state, and flags.
-/// Updated at ~2 Hz. Only valid for vehicles in `rF2Scoring::vehicles[..header.num_vehicles]`.
 #[repr(C, packed)]
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct rF2VehicleScoring {
@@ -424,77 +393,6 @@ pub(crate) struct rF2ScoringInfo {
     pub _expansion: [u8; 200],
 }
 
-/// Header preceding the scoring-info and vehicle-scoring array.
-///
-/// Actual layout (rF2MappedBufferVersionBlock + rF2MappedBufferHeaderWithSize):
-///   offset  0: version_update_begin (u32)
-///   offset  4: version_update_end   (u32)
-///   offset  8: bytes_updated_hint   (i32)
-///   offset 12: rF2ScoringInfo begins (num_vehicles is inside scoring_info)
-#[repr(C, packed)]
-#[derive(Debug, Clone, Copy, Default)]
-pub(crate) struct rF2ScoringHeader {
-    pub version_update_begin: u32,
-    pub version_update_end: u32,
-    /// Hint: how many bytes of the scoring region were updated this tick.
-    pub bytes_updated_hint: i32,
-}
-
-/// Top-level scoring region: header + session info + vehicle-scoring array.
-#[repr(C, packed)]
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct rF2Scoring {
-    /// Version and size metadata; `num_vehicles` gives the count of valid entries.
-    pub header: rF2ScoringHeader,
-    /// Session-wide data: track name, weather, session type, flag state.
-    pub scoring_info: rF2ScoringInfo,
-    /// Per-vehicle scoring data; only `vehicles[0..header.num_vehicles]` are valid.
-    pub vehicles: [rF2VehicleScoring; RF2_MAX_VEHICLES],
-}
-
-/// Extended plugin/session metadata: plugin status, session started flag.
-///
-/// Mirrors the C++ `rF2Extended` layout from rF2SharedMemoryMapPlugin with
-/// `#pragma pack(4)`. Key offsets (verified against live SHM dump, v3.7.15.1):
-///
-///   offset     0: version_update_begin  (u32)
-///   offset     4: version_update_end    (u32)
-///   offset     8: version               ([u8; 12]) e.g. "3.7.15.1"
-///   offset    20: is64bit               (u8)  = 1 on 64-bit plugin
-///   offset 21-23: _pad_physics          ([u8; 3]) alignment padding
-///   offset    24: _physics              ([u8; 40]) rF2PhysicsOptions
-///   offset    64: _tracked_damages      ([u8; 8192]) rF2TrackedDamage[512]
-///   offset  8256: in_realtime_fc        (u8)  = 1 when player is driving
-///   offset  8257: _multimedia_thread    (u8)
-///   offset  8258: _simulation_thread    (u8)
-///   offset  8259: session_started       (u8)  = 1 when session active
-#[repr(C, packed)]
-#[derive(Clone, Copy)]
-pub(crate) struct rF2Extended {
-    /// Version counter written at the start of each shared-memory update cycle.
-    pub version_update_begin: u32,
-    /// Version counter written at the end of each update cycle; equals `version_update_begin` when consistent.
-    pub version_update_end: u32,
-    /// Plugin version string (ASCII, null-padded), e.g. "3.7.15.1".
-    pub version: [u8; 12],
-    /// 1 when the plugin binary is 64-bit (always 1 in modern LMU).
-    pub is64bit: u8,
-    #[doc(hidden)]
-    pub _pad_physics: [u8; 3],
-    #[doc(hidden)]
-    pub _physics: [u8; 40],
-    #[doc(hidden)]
-    pub _tracked_damages: [u8; 8192],
-    /// 1 when the player is in realtime driving (on track), 0 in menus/garage.
-    pub in_realtime_fc: u8,
-    #[doc(hidden)]
-    pub _multimedia_thread: u8,
-    #[doc(hidden)]
-    pub _simulation_thread: u8,
-    /// 1 when a practice/qualifying/race session has started.
-    pub session_started: u8,
-}
-
 macro_rules! zeroed_default {
     ($($t:ty),*) => {
         $(impl Default for $t {
@@ -506,26 +404,4 @@ macro_rules! zeroed_default {
         })*
     };
 }
-zeroed_default!(
-    rF2Telemetry,
-    rF2VehicleTelemetry,
-    rF2ScoringInfo,
-    rF2Scoring,
-    rF2VehicleScoring,
-    rF2Extended
-);
-
-impl std::fmt::Debug for rF2Extended {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let begin =
-            unsafe { std::ptr::read_unaligned(std::ptr::addr_of!(self.version_update_begin)) };
-        let end = unsafe { std::ptr::read_unaligned(std::ptr::addr_of!(self.version_update_end)) };
-        f.debug_struct("rF2Extended")
-            .field("version_update_begin", &begin)
-            .field("version_update_end", &end)
-            .field("is64bit", &self.is64bit)
-            .field("in_realtime_fc", &self.in_realtime_fc)
-            .field("session_started", &self.session_started)
-            .finish()
-    }
-}
+zeroed_default!(rF2VehicleTelemetry, rF2ScoringInfo, rF2VehicleScoring);

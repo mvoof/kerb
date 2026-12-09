@@ -1,4 +1,7 @@
 pub(crate) mod connection;
+mod frame;
+mod layout;
+pub mod native;
 #[doc(hidden)]
 pub mod snapshot;
 #[doc(hidden)]
@@ -8,5 +11,6 @@ pub mod types;
 
 pub use connection::LmuConnection;
 pub use types::{
-    LmuExtended, LmuFrame, LmuScoringInfo, LmuVehicleScoring, LmuVehicleTelemetry, LmuWheelData,
+    LmuApplicationState, LmuExtended, LmuFrame, LmuNativeData, LmuPaths, LmuScoringInfo,
+    LmuVehicleScoring, LmuVehicleTelemetry, LmuWheelData,
 };

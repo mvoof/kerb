@@ -6,7 +6,6 @@ description = "Real-time telemetry from racing simulators — iRacing, AC Evo, L
 repository = "https://github.com/mvoof/kerb"
 license = "MIT"
 keywords = ["iracing", "telemetry", "sim-racing", "assetto-corsa-evo", "lmu"]
-homepage = "https://github.com/mvoof/kerb"
 
 categories = ["game-development"]
 
@@ -18,7 +17,7 @@ all-features = true
 default = ["iracing", "ac-evo", "lmu"]
 iracing = ["dep:windows-sys", "dep:serde_yaml"]
 ac-evo = ["dep:windows-sys"]
-lmu = ["dep:windows-sys"]
+lmu = ["dep:windows-sys", "windows-sys/Win32_System_Diagnostics_ToolHelp"]
 
 [dependencies]
 encoding_rs = "0.8"

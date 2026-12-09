@@ -31,9 +31,7 @@ pub enum ReadResult<F> {
     Frame(F),
     /// No new data arrived within `timeout_ms`.
     ///
-    /// Returned only by **event-driven** sims (iRacing). Poll-based sims
-    /// (AC Evo, LMU) always have data available in shared memory and will
-    /// return [`Frame`](ReadResult::Frame) whenever the sim is connected.
+    /// Also returned when an LMU snapshot cannot acquire the shared memory lock.
     NotReady,
     /// The simulator has disconnected (session ended or game closed).
     Disconnected,
