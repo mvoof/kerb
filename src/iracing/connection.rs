@@ -202,8 +202,8 @@ impl IRsdkConnection {
             let mut latest_buf_idx = 0;
             let mut max_tick_count = -1;
 
-            for i in 0..header.num_buf as usize {
-                let tick_count = header.var_buf[i].tick_count;
+            for (i, buf) in header.var_buf[..header.num_buf as usize].iter().enumerate() {
+                let tick_count = buf.tick_count;
 
                 if tick_count > max_tick_count {
                     max_tick_count = tick_count;
