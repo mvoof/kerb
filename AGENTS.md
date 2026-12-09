@@ -2,6 +2,19 @@
 
 This file describes the commands and conventions for working in this repository.
 
+## Workflow
+
+- Use the relevant [Matt Pocock engineering skill](https://github.com/mattpocock/skills)
+  when it is available. For task-specific workflows, check `.agents/skills/`
+  when present and read the matching `SKILL.md` and its references.
+- Work on a branch. Commit after verification and passing hooks. Use
+  Conventional Commits for commit messages and PR titles, with an optional scope.
+  Push when the user requests publication.
+- Update `CHANGELOG.md` once per branch before opening the PR. Add user-facing
+  changes under `## [Unreleased]` in Added, Changed, Removed, or Fixed. Describe
+  an unreleased feature in its final form. Use Fixed for bugs in shipped versions.
+  At release, date the version heading and open a fresh `## [Unreleased]` above it.
+
 ## Commands
 
 ```bash
