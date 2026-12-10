@@ -34,8 +34,9 @@ fn ac_snapshot_distinguishes_page_counters() {
     frame.graphics.packet_id = 42;
     let snap = build_snapshot(&frame);
     let vars = kerb::ac_evo::snapshot::var_list_snapshot();
+    assert!(!snap.contains_key("packet_id"));
+    assert!(vars.iter().all(|var| var.name != "packet_id"));
     for (name, value, desc) in [
-        ("packet_id", 42, "Alias for graphics_packet_id"),
         ("physics_packet_id", 17, "Physics tick counter"),
         ("graphics_packet_id", 42, "Graphics tick counter"),
     ] {

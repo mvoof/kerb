@@ -8,6 +8,7 @@ pub fn build_snapshot(f: &AcEvoFrame) -> HashMap<String, TelemetryValue> {
     let _ = serde::Serialize::serialize(&f.graphics, &mut serializer);
     let _ = serde::Serialize::serialize(&f.static_data, &mut serializer);
     let mut snapshot = serializer.into_map();
+    snapshot.remove("packet_id");
     snapshot.insert(
         "physics_packet_id".into(),
         TelemetryValue::Int(f.physics.packet_id),
@@ -16,23 +17,11 @@ pub fn build_snapshot(f: &AcEvoFrame) -> HashMap<String, TelemetryValue> {
         "graphics_packet_id".into(),
         TelemetryValue::Int(f.graphics.packet_id),
     );
-    // Keep the original flat key tied to graphics regardless of page order.
-    snapshot.insert(
-        "packet_id".into(),
-        TelemetryValue::Int(f.graphics.packet_id),
-    );
     snapshot
 }
 
 pub fn var_list_snapshot() -> Vec<VarMeta> {
     vec![
-        VarMeta {
-            name: "packet_id".into(),
-            type_name: "int",
-            unit: "".into(),
-            desc: "Alias for graphics_packet_id".into(),
-            count: 1,
-        },
         VarMeta {
             name: "graphics_packet_id".into(),
             type_name: "int",

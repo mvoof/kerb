@@ -4,11 +4,11 @@
 
 ### Added
 
-- **AC Evo:** Telemetry snapshots expose both page counters as `physics_packet_id` and `graphics_packet_id`. The existing `packet_id` key retains its graphics counter value and its metadata now identifies the alias.
 - **Le Mans Ultimate:** `LmuFrame` exposes session scoring, vehicle telemetry and scoring, and data for all four wheels per vehicle. Native data includes the SDK event queue, force-feedback torque, application state, game paths, results-stream bytes, and native vehicle order. Use `read_native_frame_into` to read native data from the game menu and `telemetry_by_id` to look up a vehicle by ID.
 
 ### Changed
 
+- **AC Evo:** The flat telemetry snapshot and variable catalogue now expose `graphics_packet_id` and `physics_packet_id`. Replace reads of the removed `packet_id` key with `graphics_packet_id` to keep reading the same counter.
 - **Git hooks:** Lefthook formats staged Rust changes before running workspace Clippy and tests in parallel on commit.
 
 - **Le Mans Ultimate:** Kerb now reads the game's built-in `LMU_Data` shared memory. The rFactor 2 shared-memory plugin DLL is no longer required. Keep **Enable Plugins** enabled in the game's settings.
