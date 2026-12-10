@@ -26,13 +26,22 @@ fn var_meta_fields() {
 
 #[cfg(feature = "ac-evo")]
 #[test]
-fn test_ac_snapshot_non_empty() {
+fn ac_snapshot_distinguishes_page_counters() {
     use kerb::ac_evo::connection::AcEvoFrame;
     use kerb::ac_evo::snapshot::build_snapshot;
-    let frame: AcEvoFrame = unsafe { std::mem::zeroed() };
+    let mut frame: AcEvoFrame = unsafe { std::mem::zeroed() };
+    frame.physics.packet_id = 17;
+    frame.graphics.packet_id = 42;
     let snap = build_snapshot(&frame);
-    assert!(!snap.is_empty());
-    assert!(snap.contains_key("packet_id"));
+    let vars = kerb::ac_evo::snapshot::var_list_snapshot();
+    for (name, value, desc) in [
+        ("packet_id", 42, "Alias for graphics_packet_id"),
+        ("physics_packet_id", 17, "Physics tick counter"),
+        ("graphics_packet_id", 42, "Graphics tick counter"),
+    ] {
+        assert_eq!(snap.get(name), Some(&TelemetryValue::Int(value)));
+        assert_eq!(vars.iter().find(|var| var.name == name).unwrap().desc, desc);
+    }
 }
 
 #[test]

@@ -4,6 +4,7 @@
 
 ### Added
 
+- **AC Evo:** Telemetry snapshots expose both page counters as `physics_packet_id` and `graphics_packet_id`. The existing `packet_id` key retains its graphics counter value and its metadata now identifies the alias.
 - **Le Mans Ultimate:** `LmuFrame` exposes session scoring, vehicle telemetry and scoring, and data for all four wheels per vehicle. Native data includes the SDK event queue, force-feedback torque, application state, game paths, results-stream bytes, and native vehicle order. Use `read_native_frame_into` to read native data from the game menu and `telemetry_by_id` to look up a vehicle by ID.
 
 ### Changed
