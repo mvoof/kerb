@@ -189,7 +189,7 @@ impl IRsdkConnection {
     }
 
     // Find the double-buffer with the highest tick count and return a pointer to its data.
-    fn get_latest_data_ptr(&self) -> Option<*const u8> {
+    fn latest_buffer(&self) -> Option<(*const u8, *const i32, i32)> {
         unsafe {
             let shared_mem = self.shm.as_ptr();
 
@@ -218,8 +218,18 @@ impl IRsdkConnection {
 
             let buf_offset = header.var_buf[latest_buf_idx].buf_offset as usize;
 
-            Some(shared_mem.add(buf_offset))
+            let slot =
+                std::ptr::addr_of!((*shared_mem.cast::<irsdk_header>()).var_buf[latest_buf_idx]);
+            Some((
+                shared_mem.add(buf_offset),
+                std::ptr::addr_of!((*slot).tick_count),
+                max_tick_count,
+            ))
         }
+    }
+
+    fn get_latest_data_ptr(&self) -> Option<*const u8> {
+        self.latest_buffer().map(|(data, _, _)| data)
     }
 
     /// Read a single telemetry variable by name from the latest data buffer.
@@ -229,6 +239,13 @@ impl IRsdkConnection {
     pub fn read_variable(&self, name: &str) -> Option<TelemetryValue> {
         let var = self.vars.get(name)?;
         let data_ptr = self.get_latest_data_ptr()?;
+        unsafe { Self::decode_variable(var, data_ptr) }
+    }
+
+    unsafe fn decode_variable(
+        var: &irsdk_varHeader,
+        data_ptr: *const u8,
+    ) -> Option<TelemetryValue> {
         let offset = var.offset as usize;
 
         unsafe {
@@ -339,16 +356,31 @@ impl IRsdkConnection {
 
     /// Snapshot every known variable from the latest data buffer into a map.
     pub(crate) fn read_all_variables(&self) -> HashMap<String, TelemetryValue> {
-        let mut map = HashMap::with_capacity(self.vars.len());
-
-        for name in self.vars.keys() {
-            if let Some(val) = self.read_variable(name) {
-                map.insert(name.clone(), val);
-            }
-        }
-        map
+        self.with_stable_buffer(|data| {
+            self.vars
+                .iter()
+                .filter_map(|(name, var)| {
+                    let value = unsafe { Self::decode_variable(var, data) }?;
+                    Some((name.clone(), value))
+                })
+                .collect()
+        })
+        .unwrap_or_default()
     }
 
+    fn with_stable_buffer<T>(&self, read: impl Fn(*const u8) -> T) -> Option<T> {
+        for _ in 0..2 {
+            let (data, tick_ptr, tick) = self.latest_buffer()?;
+            std::sync::atomic::fence(std::sync::atomic::Ordering::SeqCst);
+            let result = read(data);
+            // The producer can reuse this slot while we decode its variables.
+            std::sync::atomic::fence(std::sync::atomic::Ordering::SeqCst);
+            if unsafe { tick_ptr.read_volatile() } == tick {
+                return Some(result);
+            }
+        }
+        None
+    }
     /// Raw YAML session string from iRacing shared memory.
     ///
     /// The sim writes this string in one of two encodings, selected by
@@ -383,6 +415,7 @@ impl IRsdkConnection {
     }
 
     /// All current telemetry variables as a map with sim-native names and units.
+    /// Returns an empty map if the selected slot is overwritten on both attempts.
     pub fn telemetry_snapshot(
         &self,
     ) -> std::collections::HashMap<String, crate::types::TelemetryValue> {
@@ -563,6 +596,38 @@ mod tests {
         hdr.var_header_offset = mem::size_of::<irsdk_header>() as i32;
         let ptr = &hdr as *const irsdk_header as *const u8;
         unsafe { std::slice::from_raw_parts(ptr, mem::size_of::<irsdk_header>()) }.to_vec()
+    }
+
+    #[test]
+    fn snapshot_retries_reused_slot_and_discards_repeatedly_overwritten_reads() {
+        #[repr(C)]
+        struct Mapping {
+            header: irsdk_header,
+            value: i32,
+        }
+        let mut mapping = Mapping {
+            header: unsafe { mem::zeroed() },
+            value: 17,
+        };
+        mapping.header.num_buf = 1;
+        mapping.header.var_buf[0].buf_offset = mem::offset_of!(Mapping, value) as i32;
+        let base = std::ptr::addr_of_mut!(mapping);
+        let conn = unsafe { IRsdkConnection::new_mock(base.cast(), HashMap::new()) };
+        let result = conn.with_stable_buffer(|ptr| unsafe {
+            let value = ptr.cast::<i32>().read();
+            if value == 17 {
+                (*base).value = 42;
+                (*base).header.var_buf[0].tick_count += 1;
+            }
+            value
+        });
+        assert_eq!(result, Some(42));
+        assert_eq!(
+            conn.with_stable_buffer(|_| unsafe {
+                (*base).header.var_buf[0].tick_count += 1;
+            }),
+            None
+        );
     }
 
     /// When status bit 0 is set (sim active), `wait_for_data` with no event handle

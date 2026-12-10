@@ -10,6 +10,17 @@ use crate::ac_evo::structs::{
 };
 use crate::sim_string::SimString;
 
+/// Point-in-time snapshot of the three AC Evo shared-memory pages.
+#[derive(Clone, Debug, serde::Serialize)]
+pub struct AcEvoFrame {
+    /// Physics page — per-tick vehicle dynamics data.
+    pub physics: AcPhysicsData,
+    /// Graphics/HUD page — per-frame data: lap times, position, electronics.
+    pub graphics: AcGraphicsData,
+    /// Static page — written once at session load.
+    pub static_data: AcStaticData,
+}
+
 fn to_str<const N: usize>(bytes: [u8; N]) -> SimString<N> {
     SimString::from_u8_array(bytes)
 }

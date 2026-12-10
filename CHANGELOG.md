@@ -8,10 +8,15 @@
 
 ### Changed
 
+- **AC Evo:** The flat telemetry snapshot and variable catalogue now expose `graphics_packet_id` and `physics_packet_id`. Replace reads of the removed `packet_id` key with `graphics_packet_id` to keep reading the same counter.
 - **Git hooks:** Lefthook formats staged Rust changes before running workspace Clippy and tests in parallel on commit.
 
 - **Le Mans Ultimate:** Kerb now reads the game's built-in `LMU_Data` shared memory. The rFactor 2 shared-memory plugin DLL is no longer required. Keep **Enable Plugins** enabled in the game's settings.
 - **Le Mans Ultimate API:** `LmuFrame` stores vehicle data in vectors sized to the current session. Use `vehicles_scoring()` to iterate over scoring entries and `read_frame_into` to reuse frame buffers across reads.
+
+### Fixed
+
+- **iRacing:** Dynamic telemetry snapshots read every variable from the same buffer and retry if its tick changes during the read.
 
 ## [0.4.0] - 2026-09-19
 

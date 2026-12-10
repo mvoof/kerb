@@ -1,4 +1,4 @@
-use crate::ac_evo::connection::AcEvoFrame;
+use crate::ac_evo::types::AcEvoFrame;
 use crate::{TelemetryValue, VarMeta};
 use std::collections::HashMap;
 
@@ -7,13 +7,32 @@ pub fn build_snapshot(f: &AcEvoFrame) -> HashMap<String, TelemetryValue> {
     let _ = serde::Serialize::serialize(&f.physics, &mut serializer);
     let _ = serde::Serialize::serialize(&f.graphics, &mut serializer);
     let _ = serde::Serialize::serialize(&f.static_data, &mut serializer);
-    serializer.into_map()
+    let mut snapshot = serializer.into_map();
+    // Both pages serialize a field named packet_id. Drop the shared key before
+    // adding each page's counter under its own name.
+    snapshot.remove("packet_id");
+    snapshot.insert(
+        "physics_packet_id".into(),
+        TelemetryValue::Int(f.physics.packet_id),
+    );
+    snapshot.insert(
+        "graphics_packet_id".into(),
+        TelemetryValue::Int(f.graphics.packet_id),
+    );
+    snapshot
 }
 
 pub fn var_list_snapshot() -> Vec<VarMeta> {
     vec![
         VarMeta {
-            name: "packet_id".into(),
+            name: "graphics_packet_id".into(),
+            type_name: "int",
+            unit: "".into(),
+            desc: "Graphics tick counter".into(),
+            count: 1,
+        },
+        VarMeta {
+            name: "physics_packet_id".into(),
             type_name: "int",
             unit: "".into(),
             desc: "Physics tick counter".into(),
