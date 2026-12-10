@@ -154,12 +154,54 @@ struct LmuNativeConnection {
     session_state: Cell<SessionState>,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum SessionState {
     AwaitingUpdate,
     Scoring,
     Telemetry,
     Ended,
+}
+
+impl SessionState {
+    fn observe(&mut self, events: &[u32], count: i32, location: u8, realtime: u8) -> LmuLocation {
+        let ended = [structs::END_SESSION, structs::UNLOAD, structs::EXIT]
+            .iter()
+            .any(|event| events.contains(event));
+        let updated_telemetry = events.contains(&structs::UPDATE_TELEMETRY);
+        let updated_scoring = events.contains(&structs::UPDATE_SCORING);
+        let started = events.contains(&structs::START_SESSION);
+        let loaded = events.contains(&structs::LOAD);
+        let valid_count = (1..=structs::MAX_VEHICLES as i32).contains(&count);
+
+        let loading = location == 1 || (loaded && !started && !updated_scoring);
+        // Updates can still refer to the outgoing session after its end event.
+        let state = match *self {
+            _ if ended => SessionState::Ended,
+            _ if loading => SessionState::AwaitingUpdate,
+            _ if started || loaded => SessionState::AwaitingUpdate,
+            state => state,
+        };
+        let state = match state {
+            SessionState::Ended => state,
+            _ if loading || !valid_count => SessionState::AwaitingUpdate,
+            _ if updated_telemetry => SessionState::Telemetry,
+            SessionState::AwaitingUpdate if updated_scoring => SessionState::Scoring,
+            _ => state,
+        };
+        *self = state;
+        // LMU 1.4.2 can leave mOptionsLocation at zero even while driving.
+        match (
+            matches!(state, Self::Scoring | Self::Telemetry),
+            realtime,
+            location,
+        ) {
+            (true, 1, _) => LmuLocation::OnTrack,
+            (true, _, _) => LmuLocation::Monitor,
+            (false, _, _) if loading => LmuLocation::Loading,
+            (false, _, 0 | 2 | 3) => LmuLocation::Menu,
+            (false, _, other) => LmuLocation::Unknown(other),
+        }
+    }
 }
 
 impl LmuNativeConnection {
@@ -264,29 +306,8 @@ unsafe fn read_update(ptr: *const u8, session_state: &Cell<SessionState>) -> Lmu
     };
     let events = generic.events;
     let count = scoring.vehicles;
-    let ended = [structs::END_SESSION, structs::UNLOAD, structs::EXIT]
-        .iter()
-        .any(|event| events.contains(event));
-    let updated_telemetry = events.contains(&structs::UPDATE_TELEMETRY);
-    let updated_scoring = events.contains(&structs::UPDATE_SCORING);
-    let started = events.contains(&structs::START_SESSION);
-    let loaded = events.contains(&structs::LOAD);
-    let valid_count = (1..=structs::MAX_VEHICLES as i32).contains(&count);
-    let loading = generic.app.location == 1 || (loaded && !started && !updated_scoring);
-    // Updates can still refer to the outgoing session after its end event.
-    let state = match session_state.get() {
-        _ if ended => SessionState::Ended,
-        _ if loading => SessionState::AwaitingUpdate,
-        _ if started || loaded => SessionState::AwaitingUpdate,
-        state => state,
-    };
-    let state = match state {
-        SessionState::Ended => state,
-        _ if loading || !valid_count => SessionState::AwaitingUpdate,
-        _ if updated_telemetry => SessionState::Telemetry,
-        SessionState::AwaitingUpdate if updated_scoring => SessionState::Scoring,
-        _ => state,
-    };
+    let mut state = session_state.get();
+    let location = state.observe(&events, count, generic.app.location, scoring.in_realtime);
     session_state.set(state);
     let telemetry_ready = state == SessionState::Telemetry;
     let session = matches!(state, SessionState::Scoring | SessionState::Telemetry).then_some(
@@ -295,14 +316,6 @@ unsafe fn read_update(ptr: *const u8, session_state: &Cell<SessionState>) -> Lmu
         },
     );
 
-    // LMU 1.4.2 can leave mOptionsLocation at zero even while driving.
-    let location = match (session.is_some(), scoring.in_realtime, generic.app.location) {
-        (true, 1, _) => LmuLocation::OnTrack,
-        (true, _, _) => LmuLocation::Monitor,
-        (false, _, _) if loading => LmuLocation::Loading,
-        (false, _, 0 | 2 | 3) => LmuLocation::Menu,
-        (false, _, other) => LmuLocation::Unknown(other),
-    };
     LmuNativeFrame {
         game_version: generic.game_version,
         location,
@@ -359,6 +372,28 @@ fn own_handle(handle: HANDLE, name: &str) -> Result<OwnedHandle, SimError> {
 mod tests {
     use super::*;
     use std::mem::offset_of;
+
+    #[test]
+    fn ended_session_ignores_late_updates_until_restart() {
+        let mut state = SessionState::Telemetry;
+        for events in [
+            &[structs::END_SESSION, structs::UPDATE_TELEMETRY][..],
+            &[structs::UPDATE_SCORING, structs::UPDATE_TELEMETRY][..],
+        ] {
+            assert_eq!(state.observe(events, 1, 0, 1), LmuLocation::Menu);
+            assert_eq!(state, SessionState::Ended);
+        }
+        assert_eq!(
+            state.observe(&[structs::START_SESSION, structs::UPDATE_SCORING], 1, 0, 0),
+            LmuLocation::Monitor
+        );
+        assert_eq!(state, SessionState::Scoring);
+        assert_eq!(
+            state.observe(&[structs::UPDATE_TELEMETRY], 1, 0, 1),
+            LmuLocation::OnTrack
+        );
+        assert_eq!(state, SessionState::Telemetry);
+    }
 
     #[test]
     fn telemetry_clears_in_menu_and_resumes_in_new_session() {
