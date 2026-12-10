@@ -8,6 +8,8 @@ pub fn build_snapshot(f: &AcEvoFrame) -> HashMap<String, TelemetryValue> {
     let _ = serde::Serialize::serialize(&f.graphics, &mut serializer);
     let _ = serde::Serialize::serialize(&f.static_data, &mut serializer);
     let mut snapshot = serializer.into_map();
+    // Both pages serialize a field named packet_id. Drop the shared key before
+    // adding each page's counter under its own name.
     snapshot.remove("packet_id");
     snapshot.insert(
         "physics_packet_id".into(),
