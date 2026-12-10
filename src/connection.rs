@@ -11,7 +11,7 @@ pub enum SimType {
     Lmu,
 }
 
-/// Result of a single [`read_frame`] call.
+/// Result of a single `read_frame` call.
 ///
 /// Unifies the wait-for-data / is-connected / read-frame sequence into one
 /// return value, so callers can drive any simulator with a single `match`:
@@ -27,11 +27,12 @@ pub enum SimType {
 /// ```
 #[derive(Debug)]
 pub enum ReadResult<F> {
-    /// A telemetry frame was read successfully.
+    /// A telemetry frame was read successfully. Polling AC Evo or LMU can
+    /// return the same simulator update on consecutive reads.
     Frame(F),
-    /// No new data arrived within `timeout_ms`.
-    ///
-    /// Also returned when an LMU snapshot cannot acquire the shared memory lock.
+    /// No frame is available on this attempt. Retry on the next iteration.
+    /// This can happen when iRacing times out waiting for an update or LMU
+    /// cannot acquire the shared memory lock. AC Evo never returns this variant.
     NotReady,
     /// The simulator has disconnected (session ended or game closed).
     Disconnected,
@@ -56,6 +57,11 @@ pub enum ReadResult<F> {
 ///
 /// # Example
 ///
+/// With `read_frame(16)`, iRacing waits up to 16 ms for its data event and
+/// reads as soon as it is signaled. If the event handle is unavailable, it
+/// sleeps for 16 ms before attempting a read. AC Evo and LMU use the supplied
+/// interval as a delay before polling the current state.
+///
 /// ```ignore
 /// use kerb::{SimConnection, Connection, ReadResult};
 ///
@@ -67,13 +73,13 @@ pub enum ReadResult<F> {
 ///         }
 ///     }
 ///     Connection::AcEvo(c) => {
-///         if let ReadResult::Frame(frame) = c.read_frame(0) {
+///         if let ReadResult::Frame(frame) = c.read_frame(16) {
 ///             println!("{:.0} rpm  gear {}", frame.physics.rpms, frame.physics.gear);
 ///             println!("abs={} tc={}", frame.graphics.electronics.abs_level, frame.graphics.electronics.tc_level);
 ///         }
 ///     }
 ///     Connection::Lmu(c) => {
-///         if let ReadResult::Frame(frame) = c.read_frame(0) {
+///         if let ReadResult::Frame(frame) = c.read_frame(16) {
 ///             if let Some(player) = frame.player_telemetry() {
 ///                 let rpm = player.engine_rpm;
 ///                 println!("rpm={}", rpm);
