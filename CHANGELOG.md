@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-12
+
 ### Added
 
 - **Le Mans Ultimate:** `LmuFrame` exposes session scoring, vehicle telemetry and scoring, and data for all four wheels per vehicle. Native data includes the SDK event queue, force-feedback torque, application state, game paths, results-stream bytes, and native vehicle order. Use `read_native_frame_into` to read native data from the game menu and `telemetry_by_id` to look up a vehicle by ID.
@@ -12,6 +14,7 @@
 - **Git hooks:** Lefthook formats staged Rust changes before running workspace Clippy and tests in parallel on commit.
 
 - **Le Mans Ultimate:** Kerb now reads the game's built-in `LMU_Data` shared memory. The rFactor 2 shared-memory plugin DLL is no longer required. Keep **Enable Plugins** enabled in the game's settings.
+- **Le Mans Ultimate:** A read can return `ReadResult::NotReady` when the shared memory lock is busy. Retry on the next poll.
 - **Le Mans Ultimate API:** `LmuFrame` stores vehicle data in vectors sized to the current session. Use `vehicles_scoring()` to iterate over scoring entries and `read_frame_into` to reuse frame buffers across reads.
 
 ### Fixed
