@@ -14,7 +14,7 @@ const SHM_MEM_MAP_FILE: &str = "Local\\IRSDKMemMapFileName";
 const SHM_DATA_VALID_EVENT: &str = "Local\\IRSDKDataValidEventName";
 
 /// Decode a null-terminated cp1252 byte array into a Rust `String`.
-/// iRacing stores all strings in shared memory as fixed-size, null-padded cp1252 buffers.
+/// Variable metadata uses fixed-size, null-padded cp1252 buffers.
 fn parse_c_str(bytes: &[u8]) -> String {
     let len = bytes.iter().position(|&x| x == 0).unwrap_or(bytes.len());
     crate::decode_cp1252(&bytes[..len])
@@ -24,7 +24,7 @@ fn parse_c_str(bytes: &[u8]) -> String {
 /// marker sits on the second line, so this is generous.
 const UTF8_MARKER_SCAN_LEN: usize = 256;
 
-/// The marker iRacing writes into `WeekendInfo` when `irsdkUTF8SessionStr=1`.
+/// The marker iRacing writes into `WeekendInfo` when `irsdkUTF8SessionString=1`.
 const UTF8_MARKER: &[u8] = b"Encoding: UTF8";
 
 /// Whether the session YAML is UTF-8 rather than the default iso-8859-1.
@@ -383,14 +383,10 @@ impl IRsdkConnection {
     }
     /// Raw YAML session string from iRacing shared memory.
     ///
-    /// The sim writes this string in one of two encodings, selected by
-    /// `irsdkUTF8SessionStr` in `app.ini`: 0 (the default) is iso-8859-1, 1 is
-    /// UTF-8. The sim announces the latter in the YAML header itself.
-    ///
-    /// Under the default the sim replaces every non-Latin character *before*
-    /// writing, so non-Latin driver names arrive already destroyed and no
-    /// amount of decoding here can recover them. Users who need them must set
-    /// `irsdkUTF8SessionStr=1`.
+    /// Since 2027 Season 1, iRacing defaults to UTF-8 and writes
+    /// `Encoding: UTF8` in the YAML header. With `irsdkUTF8SessionString=0`
+    /// in `app.ini`, the sim substitutes characters outside ISO-8859-1
+    /// before writing them to shared memory.
     pub fn session_yaml(&self) -> Option<String> {
         unsafe {
             let shared_mem = self.shm.as_ptr();
@@ -586,6 +582,64 @@ mod tests {
     fn utf8_detection_handles_yaml_shorter_than_the_scan_window() {
         assert!(!session_yaml_is_utf8(b""));
         assert!(session_yaml_is_utf8(b"Encoding: UTF8"));
+    }
+
+    #[test]
+    fn session_reads_quoted_utf8_names_and_locale() {
+        let yaml = r#"---
+WeekendInfo:
+ Encoding: UTF8
+ Locale: "en-US"
+DriverInfo:
+ Drivers:
+ - UserName: "Иван: #72"
+"#;
+        let mut buf = make_header(1);
+        buf.extend_from_slice(yaml.as_bytes());
+        let ptr = buf.as_mut_ptr().cast::<irsdk_header>();
+        let mut header = unsafe { ptr.read_unaligned() };
+        header.session_info_offset = mem::size_of::<irsdk_header>() as i32;
+        header.session_info_len = yaml.len() as i32;
+        unsafe { ptr.write_unaligned(header) };
+        let conn = unsafe { IRsdkConnection::new_mock(ptr.cast(), HashMap::new()) };
+        let session = conn.session_info().unwrap();
+        assert_eq!(
+            session.get_value("WeekendInfo.Locale").as_deref(),
+            Some("en-US")
+        );
+        assert_eq!(
+            session
+                .get_value("DriverInfo.Drivers[0].UserName")
+                .as_deref(),
+            Some("Иван: #72")
+        );
+    }
+
+    #[test]
+    fn car_idx_lap_uses_the_session_count() {
+        #[repr(C)]
+        struct Mapping {
+            header: irsdk_header,
+            laps: [i32; 72],
+        }
+        let mut mapping = Mapping {
+            header: unsafe { mem::zeroed() },
+            laps: std::array::from_fn(|i| i as i32 + 1),
+        };
+        mapping.header.num_buf = 1;
+        mapping.header.var_buf[0].buf_offset = mem::offset_of!(Mapping, laps) as i32;
+        for count in [64, 72] {
+            let mut var: irsdk_varHeader = unsafe { mem::zeroed() };
+            var.type_ = VarType::Int as i32;
+            var.count = count;
+            let vars = HashMap::from([("CarIdxLap".into(), var)]);
+            let conn =
+                unsafe { IRsdkConnection::new_mock(std::ptr::addr_of_mut!(mapping).cast(), vars) };
+            assert_eq!(
+                conn.frame().unwrap().car_idx_lap,
+                mapping.laps[..count as usize]
+            );
+        }
     }
 
     fn make_header(status: i32) -> Vec<u8> {

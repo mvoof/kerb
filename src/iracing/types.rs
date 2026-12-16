@@ -378,8 +378,16 @@ pub struct IracingOffsets {
     pub p2p_count: Option<IracingOffset>,
     /// Push2Pass active or not on your car
     pub p2p_status: Option<IracingOffset>,
+    /// Pacing form up
+    pub pace_form_up: Option<IracingOffset>,
+    /// Pacing maintain speed
+    pub pace_maintain_speed: Option<IracingOffset>,
     /// Are we pacing or not [irsdk_PaceMode]
     pub pace_mode: Option<IracingOffset>,
+    /// Pacing speed slow down
+    pub pace_speed_slow_down: Option<IracingOffset>,
+    /// Pacing with start zone enabled
+    pub pace_start_zone_enabled: Option<IracingOffset>,
     /// Time left for optional repairs if repairs are active [s]
     pub pit_opt_repair_left: Option<IracingOffset>,
     /// Time left for mandatory pit repairs if repairs are active [s]
@@ -1595,7 +1603,23 @@ impl IracingOffsets {
                 offset: v.offset as usize,
                 count: v.count as usize,
             }),
+            pace_form_up: vars.get("PaceFormUp").map(|v| IracingOffset {
+                offset: v.offset as usize,
+                count: v.count as usize,
+            }),
+            pace_maintain_speed: vars.get("PaceMaintainSpeed").map(|v| IracingOffset {
+                offset: v.offset as usize,
+                count: v.count as usize,
+            }),
             pace_mode: vars.get("PaceMode").map(|v| IracingOffset {
+                offset: v.offset as usize,
+                count: v.count as usize,
+            }),
+            pace_speed_slow_down: vars.get("PaceSpeedSlowDown").map(|v| IracingOffset {
+                offset: v.offset as usize,
+                count: v.count as usize,
+            }),
+            pace_start_zone_enabled: vars.get("PaceStartZoneEnabled").map(|v| IracingOffset {
                 offset: v.offset as usize,
                 count: v.count as usize,
             }),
@@ -2902,8 +2926,16 @@ pub struct IracingFrame {
     pub p2p_count: i32,
     /// Push2Pass active or not on your car
     pub p2p_status: bool,
+    /// Pacing form up
+    pub pace_form_up: bool,
+    /// Pacing maintain speed
+    pub pace_maintain_speed: bool,
     /// Are we pacing or not [irsdk_PaceMode]
     pub pace_mode: i32,
+    /// Pacing speed slow down
+    pub pace_speed_slow_down: bool,
+    /// Pacing with start zone enabled
+    pub pace_start_zone_enabled: bool,
     /// Time left for optional repairs if repairs are active [s]
     pub pit_opt_repair_left: f32,
     /// Time left for mandatory pit repairs if repairs are active [s]

@@ -6,7 +6,7 @@ use crate::error::SimError;
 ///
 /// That encoding does not depend on the reader's Windows locale. iRacing
 /// documents its non-UTF-8 session string as iso-8859-1 and selects it with
-/// `irsdkUTF8SessionStr=0`; cp1252 is used here because it is identical to
+/// `irsdkUTF8SessionString=0`; cp1252 is used here because it is identical to
 /// iso-8859-1 except in the 0x80-0x9F range, where iso-8859-1 has unusable
 /// control codes and the sim writes the printable characters cp1252 defines
 /// there (curly quotes, dashes, ellipsis).

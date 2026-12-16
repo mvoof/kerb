@@ -1198,11 +1198,27 @@ impl IracingFrame {
                 Some(ref off) => unsafe { std::ptr::read_unaligned(buf.add(off.offset)) != 0 },
                 None => false,
             },
+            pace_form_up: match offsets.pace_form_up {
+                Some(ref off) => unsafe { std::ptr::read_unaligned(buf.add(off.offset)) != 0 },
+                None => false,
+            },
+            pace_maintain_speed: match offsets.pace_maintain_speed {
+                Some(ref off) => unsafe { std::ptr::read_unaligned(buf.add(off.offset)) != 0 },
+                None => false,
+            },
             pace_mode: match offsets.pace_mode {
                 Some(ref off) => unsafe {
                     std::ptr::read_unaligned(buf.add(off.offset) as *const i32)
                 },
                 None => 0,
+            },
+            pace_speed_slow_down: match offsets.pace_speed_slow_down {
+                Some(ref off) => unsafe { std::ptr::read_unaligned(buf.add(off.offset)) != 0 },
+                None => false,
+            },
+            pace_start_zone_enabled: match offsets.pace_start_zone_enabled {
+                Some(ref off) => unsafe { std::ptr::read_unaligned(buf.add(off.offset)) != 0 },
+                None => false,
             },
             pit_opt_repair_left: match offsets.pit_opt_repair_left {
                 Some(ref off) => unsafe {

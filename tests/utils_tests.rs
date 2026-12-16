@@ -45,7 +45,7 @@ fn decode_cp1252_reads_the_c1_range_as_printable_punctuation() {
 // A single-byte code page can only represent one script, so iRacing substitutes
 // characters outside it *before* writing to shared memory — the bytes that
 // reach us are already plain ASCII '?'. No decoding can recover the original,
-// which is why non-Latin names need irsdkUTF8SessionStr=1 (a separate,
+// which is why non-Latin names need irsdkUTF8SessionString=1 (a separate,
 // UTF-8 code path). This test documents that the substitutes pass through
 // unchanged rather than being mangled further.
 #[test]

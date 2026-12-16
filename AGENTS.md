@@ -157,11 +157,11 @@ cp1252 rather than strict iso-8859-1: the two differ only in `0x80–0x9F`, wher
 
 #### iRacing session YAML — two encodings
 
-The session string is the one place with a second code path. `irsdkUTF8SessionStr` in the user's `app.ini` selects it: `0` (default) is iso-8859-1, `1` is UTF-8.
+Since 2027 Season 1, `[Misc] irsdkUTF8SessionString` in `app.ini` defaults to `1` (UTF-8). Setting it to `0` selects ISO-8859-1.
 
 `session_yaml()` picks the branch by sniffing the `Encoding: UTF8` marker the sim writes into the YAML header (`session_yaml_is_utf8`, `iracing/connection.rs`). Do **not** switch this back to reading the `irsdkUTF8SessionStr` telemetry variable: that variable lives in the telemetry buffer and reads as absent until the first tick, so the session string would misdecode on every call made before then. The marker travels with the bytes being decoded and needs no telemetry. The search is deliberately bounded to the header region so a driver name containing the literal string cannot flip the encoding.
 
-Under the default (`0`), iRacing substitutes every non-Latin character *before* writing to shared memory. Cyrillic and CJK driver names are therefore already destroyed when we receive them and no decoding can recover them — the sim's own UI renders them correctly because it draws from internal Unicode data the SDK never exposes. The only fix is the user setting `irsdkUTF8SessionStr=1`; this is documented in the README, so route such bug reports there rather than attempting a decoding workaround.
+In legacy mode (`0`), iRacing substitutes every non-Latin character *before* writing to shared memory. Cyrillic and CJK driver names are therefore already destroyed when we receive them and no decoding can recover them — the sim's own UI renders them correctly because it draws from internal Unicode data the SDK never exposes. The only fix is the user setting `irsdkUTF8SessionString=1`; this is documented in the README, so route such bug reports there rather than attempting a decoding workaround.
 
 ## Commit rules
 
