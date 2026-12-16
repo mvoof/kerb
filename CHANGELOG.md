@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- **iRacing:** `IracingFrame` now exposes four pacing flags: `pace_start_zone_enabled`, `pace_form_up`, `pace_maintain_speed`, and `pace_speed_slow_down`.
+
 ## [0.5.0] - 2026-12-12
 
 ### Added

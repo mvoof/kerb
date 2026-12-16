@@ -1081,10 +1081,30 @@ type = "bool"
 desc = "Push2Pass active or not on your car"
 
 [[var]]
+name = "PaceFormUp"
+type = "bool"
+desc = "Pacing form up"
+
+[[var]]
+name = "PaceMaintainSpeed"
+type = "bool"
+desc = "Pacing maintain speed"
+
+[[var]]
 name = "PaceMode"
 type = "i32"
 unit = "irsdk_PaceMode"
 desc = "Are we pacing or not"
+
+[[var]]
+name = "PaceSpeedSlowDown"
+type = "bool"
+desc = "Pacing speed slow down"
+
+[[var]]
+name = "PaceStartZoneEnabled"
+type = "bool"
+desc = "Pacing with start zone enabled"
 
 [[var]]
 name = "PitOptRepairLeft"
